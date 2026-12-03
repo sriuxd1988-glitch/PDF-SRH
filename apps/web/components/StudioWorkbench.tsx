@@ -746,24 +746,15 @@ export function StudioWorkbench() {
 
             <button
               type="button"
-              onClick={runSelectedTool}
+              onClick={() => fileInputRef.current?.click()}
               className="h-[50px] rounded-full text-[14px] font-medium text-white flex items-center justify-center gap-2 transition-all cursor-pointer hover:brightness-95"
               style={{
                 backgroundColor: '#007AFF',
                 boxShadow: '0 6px 16px -2px rgba(0, 122, 255, 0.35)',
               }}
             >
-              {uploadedFiles.length === 0 ? (
-                <>
-                  <Upload className="w-4 h-4" />
-                  <span>Select File</span>
-                </>
-              ) : (
-                <>
-                  <Play className="w-4 h-4" />
-                  <span>Run {selectedTool.name}</span>
-                </>
-              )}
+              <Upload className="w-4 h-4" />
+              <span>{uploadedFiles.length === 0 ? 'Select File' : 'Add File'}</span>
             </button>
           </div>
           </section>
@@ -1049,31 +1040,46 @@ export function StudioWorkbench() {
             </div>
           </div>
 
-          {/* Inspector Footer: Engine & Security Specs */}
-          <div
-            className="rounded-[22px] p-4 flex flex-col gap-2.5"
-            style={{
-              backgroundColor: '#FFFFFF',
-              border: '1px solid #E6E9EF',
-            }}
-          >
-            <div className="flex items-center justify-between text-[12px]">
-              <span className="flex items-center gap-1.5" style={{ color: '#6B7280' }}>
-                <Cpu className="w-3.5 h-3.5" style={{ color: '#007AFF' }} />
-                Engine
-              </span>
-              <span className="font-semibold" style={{ color: '#111827' }}>
-                {selectedTool.engine}
-              </span>
-            </div>
-            <div className="flex items-center justify-between text-[12px]">
-              <span className="flex items-center gap-1.5" style={{ color: '#6B7280' }}>
-                <ShieldCheck className="w-3.5 h-3.5" style={{ color: '#10B981' }} />
-                Privacy
-              </span>
-              <span className="font-semibold" style={{ color: '#111827' }}>
-                256-bit AES · 2h Auto-Shred
-              </span>
+          {/* Inspector Footer: Run Button + Engine & Security Specs */}
+          <div className="flex flex-col gap-3">
+            <button
+              type="button"
+              onClick={runSelectedTool}
+              className="w-full h-[50px] rounded-full text-[14px] font-medium text-white flex items-center justify-center gap-2 transition-all cursor-pointer hover:brightness-95"
+              style={{
+                backgroundColor: '#007AFF',
+                boxShadow: '0 6px 16px -2px rgba(0, 122, 255, 0.35)',
+              }}
+            >
+              <Play className="w-4 h-4" />
+              <span>Run {selectedTool.name}</span>
+            </button>
+
+            <div
+              className="rounded-[22px] p-4 flex flex-col gap-2.5"
+              style={{
+                backgroundColor: '#FFFFFF',
+                border: '1px solid #E6E9EF',
+              }}
+            >
+              <div className="flex items-center justify-between text-[12px]">
+                <span className="flex items-center gap-1.5" style={{ color: '#6B7280' }}>
+                  <Cpu className="w-3.5 h-3.5" style={{ color: '#007AFF' }} />
+                  Engine
+                </span>
+                <span className="font-semibold" style={{ color: '#111827' }}>
+                  {selectedTool.engine}
+                </span>
+              </div>
+              <div className="flex items-center justify-between text-[12px]">
+                <span className="flex items-center gap-1.5" style={{ color: '#6B7280' }}>
+                  <ShieldCheck className="w-3.5 h-3.5" style={{ color: '#10B981' }} />
+                  Privacy
+                </span>
+                <span className="font-semibold" style={{ color: '#111827' }}>
+                  256-bit AES · 2h Auto-Shred
+                </span>
+              </div>
             </div>
           </div>
         </aside>
