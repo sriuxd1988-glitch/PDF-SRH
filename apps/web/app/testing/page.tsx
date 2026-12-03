@@ -9,7 +9,10 @@ import {
   Folder,
   Bell,
   UserSquare2,
-  Video,
+  FileText,
+  FileSpreadsheet,
+  Presentation,
+  Image as ImageIcon,
   Check,
 } from 'lucide-react';
 
@@ -28,11 +31,11 @@ export default function TestingPage() {
   const [activeTab, setActiveTab] = useState<'home' | 'files' | 'alerts' | 'account'>('files');
   const [isUploading, setIsUploading] = useState(false);
 
-  // Default state matches the reference design ("Class meeting", MP4 · 24 MB · 4 sec left, ~65% progress)
+  // Default state matches the reference layout adapted for PDF/Office/Images
   const [currentFile, setCurrentFile] = useState<UploadItem | null>({
-    name: 'Class meeting',
-    format: 'MP4',
-    sizeLabel: '24 MB',
+    name: 'Project_Proposal',
+    format: 'PDF',
+    sizeLabel: '2.4 MB',
     progress: 65,
     secondsLeft: 4,
     completed: false,
@@ -76,7 +79,7 @@ export default function TestingPage() {
 
   const handleSelectedFile = (file: File | undefined) => {
     if (!file) return;
-    const ext = file.name.split('.').pop()?.toUpperCase() || 'MP4';
+    const ext = file.name.split('.').pop()?.toUpperCase() || 'PDF';
     const cleanName = file.name.replace(/\.[^/.]+$/, '');
     setCurrentFile({
       name: cleanName,
@@ -87,6 +90,20 @@ export default function TestingPage() {
       completed: false,
     });
     setIsUploading(true);
+  };
+
+  const renderFormatIcon = (format: string) => {
+    const fmt = format.toUpperCase();
+    if (['XLS', 'XLSX', 'CSV'].includes(fmt)) {
+      return <FileSpreadsheet className="w-6 h-6" style={{ color: '#10B981' }} />;
+    }
+    if (['PPT', 'PPTX'].includes(fmt)) {
+      return <Presentation className="w-6 h-6" style={{ color: '#EA580C' }} />;
+    }
+    if (['JPG', 'JPEG', 'PNG', 'WEBP', 'HEIC', 'GIF'].includes(fmt)) {
+      return <ImageIcon className="w-6 h-6" style={{ color: '#8B5CF6' }} />;
+    }
+    return <FileText className="w-6 h-6" style={{ color: '#2563EB' }} />;
   };
 
   const handleCancel = () => {
@@ -120,7 +137,7 @@ export default function TestingPage() {
       <input
         ref={fileInputRef}
         type="file"
-        accept="video/*,.mp4,.mov,.mkv,.avi"
+        accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.jpg,.jpeg,.png,.webp,.heic"
         className="hidden"
         onChange={(e) => {
           handleSelectedFile(e.target.files?.[0]);
@@ -163,7 +180,7 @@ export default function TestingPage() {
             className="text-[16px] font-semibold tracking-[-0.01em]"
             style={{ color: '#111827' }}
           >
-            Drop your video here
+            Drop your files here
           </h1>
 
           {/* Central Soft-Blue Glowing Circular Upload Icon */}
@@ -190,8 +207,7 @@ export default function TestingPage() {
             className="text-[13px] leading-[1.45] max-w-[285px] mx-auto font-normal"
             style={{ color: '#6B7280' }}
           >
-            For best results, video uploads should be at least 1080p (1920 x 1080
-            pixels) in MP4 format.
+            Supports PDF, Word, Excel, PowerPoint, and Images (JPG, PNG) up to 50 MB.
           </p>
         </div>
 
@@ -206,7 +222,7 @@ export default function TestingPage() {
             }}
           >
             <div className="flex items-center justify-between gap-3">
-              {/* Left Video Thumbnail Icon */}
+              {/* Left File Format Thumbnail Icon */}
               <div className="flex items-center gap-3.5 min-w-0">
                 <div
                   className="w-12 h-12 rounded-[14px] flex items-center justify-center shrink-0"
@@ -216,10 +232,7 @@ export default function TestingPage() {
                     border: '1px solid #E1EBFF',
                   }}
                 >
-                  <Video
-                    className="w-6 h-6"
-                    style={{ color: '#3B82F6', fill: '#3B82F6' }}
-                  />
+                  {renderFormatIcon(currentFile.format)}
                 </div>
 
                 <div className="min-w-0">
@@ -368,7 +381,7 @@ export default function TestingPage() {
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
-            aria-label="Add video file"
+            aria-label="Add document or image file"
             className="w-[62px] h-[62px] rounded-full flex items-center justify-center transition-transform hover:scale-105 active:scale-95 cursor-pointer"
             style={{
               backgroundColor: '#FFFFFF',
