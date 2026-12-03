@@ -4,11 +4,6 @@ import React, { useState, useRef, useEffect } from 'react';
 import {
   Upload,
   X,
-  Plus,
-  Home,
-  Folder,
-  Bell,
-  UserSquare2,
   FileText,
   FileSpreadsheet,
   Presentation,
@@ -67,7 +62,6 @@ const TOOL_ACTIONS: {
 export default function TestingPage() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isDragging, setIsDragging] = useState(false);
-  const [activeTab, setActiveTab] = useState<'home' | 'files' | 'alerts' | 'account'>('files');
   const [uploadedFiles, setUploadedFiles] = useState<UploadItem[]>([]);
   const [isUploading, setIsUploading] = useState(false);
   const [processJob, setProcessJob] = useState<ProcessJob | null>(null);
@@ -283,26 +277,24 @@ export default function TestingPage() {
         }}
       />
 
-      {/* Responsive Multi-Card Container: 1 card -> 2 cards -> 3 cards */}
+      {/* Responsive Multi-Card Container: Vertical stack (Drop + Uploaded Files) on left, Process & Result card beside on right */}
       <div
-        className={`w-full flex flex-col xl:flex-row items-center xl:items-stretch justify-center gap-6 transition-all duration-300 ${
-          hasProcessCard
-            ? 'max-w-[1340px]'
-            : hasFiles
-              ? 'max-w-[900px]'
-              : 'max-w-[430px]'
+        className={`w-full flex flex-col lg:flex-row items-center lg:items-start justify-center gap-6 transition-all duration-300 ${
+          hasProcessCard ? 'max-w-[900px]' : 'max-w-[430px]'
         }`}
       >
-        {/* CARD 1: DROP YOUR FILES CARD */}
-        <div
-          className="w-full max-w-[420px] rounded-[38px] p-5 sm:p-6 flex flex-col justify-between transition-all shrink-0"
-          style={{
-            backgroundColor: '#F7F8FA',
-            border: '1px solid rgba(255, 255, 255, 0.9)',
-            boxShadow:
-              '0 28px 65px -15px rgba(15, 23, 42, 0.14), 0 6px 20px -4px rgba(15, 23, 42, 0.05)',
-          }}
-        >
+        {/* LEFT COLUMN: DROP YOUR FILES + UPLOADED FILES BELOW IT */}
+        <div className="w-full max-w-[430px] flex flex-col gap-6 shrink-0">
+          {/* CARD 1: DROP YOUR FILES CARD */}
+          <div
+            className="w-full rounded-[38px] p-5 sm:p-6 flex flex-col justify-between transition-all"
+            style={{
+              backgroundColor: '#F7F8FA',
+              border: '1px solid rgba(255, 255, 255, 0.9)',
+              boxShadow:
+                '0 28px 65px -15px rgba(15, 23, 42, 0.14), 0 6px 20px -4px rgba(15, 23, 42, 0.05)',
+            }}
+          >
           {/* Dashed Drop Zone */}
           <div
             onDragOver={(e) => {
@@ -395,128 +387,12 @@ export default function TestingPage() {
               )}
             </button>
           </div>
-
-          {/* Bottom Navigation Dock */}
-          <nav
-            aria-label="Testing bottom navigation"
-            className="mt-6 pt-1 px-2 flex items-center justify-between"
-          >
-            <button
-              type="button"
-              onClick={() => setActiveTab('home')}
-              className="flex flex-col items-center gap-1 cursor-pointer"
-            >
-              <Home
-                className="w-[22px] h-[22px] transition-colors"
-                style={{
-                  color: activeTab === 'home' ? '#111827' : '#6B7280',
-                  fill: activeTab === 'home' ? '#111827' : 'none',
-                }}
-                strokeWidth={1.75}
-              />
-              <span
-                className="text-[12px]"
-                style={{
-                  color: activeTab === 'home' ? '#111827' : '#6B7280',
-                  fontWeight: activeTab === 'home' ? 600 : 400,
-                }}
-              >
-                Home
-              </span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setActiveTab('files')}
-              className="flex flex-col items-center gap-1 cursor-pointer"
-            >
-              <Folder
-                className="w-[22px] h-[22px] transition-colors"
-                style={{
-                  color: activeTab === 'files' ? '#111827' : '#6B7280',
-                  fill: activeTab === 'files' ? '#111827' : 'none',
-                }}
-                strokeWidth={1.75}
-              />
-              <span
-                className="text-[12px]"
-                style={{
-                  color: activeTab === 'files' ? '#111827' : '#6B7280',
-                  fontWeight: activeTab === 'files' ? 600 : 400,
-                }}
-              >
-                Files
-              </span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => fileInputRef.current?.click()}
-              aria-label="Add document or image file"
-              className="w-[62px] h-[62px] rounded-full flex items-center justify-center transition-transform hover:scale-105 active:scale-95 cursor-pointer"
-              style={{
-                backgroundColor: '#FFFFFF',
-                border: '1px solid rgba(226, 232, 240, 0.8)',
-                boxShadow: '0 8px 24px rgba(15, 23, 42, 0.08)',
-                color: '#111827',
-              }}
-            >
-              <Plus className="w-6 h-6" strokeWidth={1.8} />
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setActiveTab('alerts')}
-              className="flex flex-col items-center gap-1 cursor-pointer"
-            >
-              <Bell
-                className="w-[22px] h-[22px] transition-colors"
-                style={{
-                  color: activeTab === 'alerts' ? '#111827' : '#6B7280',
-                  fill: activeTab === 'alerts' ? '#111827' : 'none',
-                }}
-                strokeWidth={1.75}
-              />
-              <span
-                className="text-[12px]"
-                style={{
-                  color: activeTab === 'alerts' ? '#111827' : '#6B7280',
-                  fontWeight: activeTab === 'alerts' ? 600 : 400,
-                }}
-              >
-                Alerts
-              </span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setActiveTab('account')}
-              className="flex flex-col items-center gap-1 cursor-pointer"
-            >
-              <UserSquare2
-                className="w-[22px] h-[22px] transition-colors"
-                style={{
-                  color: activeTab === 'account' ? '#111827' : '#6B7280',
-                }}
-                strokeWidth={1.75}
-              />
-              <span
-                className="text-[12px]"
-                style={{
-                  color: activeTab === 'account' ? '#111827' : '#6B7280',
-                  fontWeight: activeTab === 'account' ? 600 : 400,
-                }}
-              >
-                Account
-              </span>
-            </button>
-          </nav>
         </div>
 
-        {/* CARD 2: UPLOADED FILES CARD */}
+        {/* CARD 2: UPLOADED FILES CARD (BELOW DROP YOUR FILES CARD) */}
         {hasFiles && (
           <div
-            className="w-full max-w-[420px] rounded-[38px] p-5 sm:p-6 flex flex-col justify-between shrink-0 animate-in fade-in slide-in-from-right-4 duration-300"
+            className="w-full rounded-[38px] p-5 sm:p-6 flex flex-col justify-between animate-in fade-in slide-in-from-top-3 duration-300"
             style={{
               backgroundColor: '#F7F8FA',
               border: '1px solid rgba(255, 255, 255, 0.9)',
@@ -674,8 +550,9 @@ export default function TestingPage() {
             </div>
           </div>
         )}
+        </div>
 
-        {/* CARD 3: PROCESSING & RESULT CARD (APPEARS BESIDE CARD 2 WHEN ACTION CLICKED) */}
+        {/* CARD 3: PROCESSING & RESULT CARD (APPEARS BESIDE LEFT COLUMN WHEN ACTION CLICKED) */}
         {processJob && (
           <div
             className="w-full max-w-[420px] rounded-[38px] p-5 sm:p-6 flex flex-col justify-between shrink-0 animate-in fade-in slide-in-from-right-4 duration-300"
