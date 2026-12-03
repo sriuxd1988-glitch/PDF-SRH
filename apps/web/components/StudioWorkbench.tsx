@@ -403,7 +403,7 @@ export function StudioWorkbench() {
       <div className="w-full max-w-[1400px] grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
         {/* ================= COMBINED CARD (LEFT + MIDDLE): ALL TOOLS + UPLOAD & PROCESSING ================= */}
         <div
-          className="lg:col-span-8 lg:min-h-[734px] rounded-[34px] p-5 sm:p-6 flex flex-col lg:flex-row gap-5 items-stretch"
+          className="lg:col-span-8 lg:min-h-[854px] rounded-[34px] p-5 sm:p-6 flex flex-col lg:flex-row gap-5 items-stretch"
           style={{
             backgroundColor: '#F7F8FA',
             border: '1px solid rgba(255, 255, 255, 0.9)',
@@ -451,7 +451,7 @@ export function StudioWorkbench() {
             </div>
 
             {/* Scrollable Tool List */}
-            <div className="flex flex-col gap-1.5 max-h-[590px] overflow-y-auto pr-1">
+            <div className="flex flex-col gap-1.5 max-h-[710px] overflow-y-auto pr-1">
               {filteredTools.map((tool) => {
                 const Icon = tool.icon;
                 const isSelected = tool.slug === selectedToolSlug;
@@ -573,7 +573,7 @@ export function StudioWorkbench() {
                 </button>
               </div>
 
-              <div className="flex flex-col gap-2.5 max-h-[220px] overflow-y-auto pr-0.5">
+              <div className="flex flex-col gap-2.5 max-h-[300px] overflow-y-auto pr-0.5">
                 {uploadedFiles.map((file) => (
                   <div
                     key={file.id}
@@ -763,7 +763,7 @@ export function StudioWorkbench() {
         {/* ================= COLUMN 3 (RIGHT): SELECTED TOOL INSPECTION & SETTINGS ================= */}
         <aside
           aria-label="Selected Tool Inspector and Settings"
-          className="lg:col-span-4 lg:min-h-[734px] rounded-[34px] p-5 sm:p-6 flex flex-col justify-between gap-5"
+          className="lg:col-span-4 lg:min-h-[854px] rounded-[34px] p-5 sm:p-6 flex flex-col justify-between gap-5"
           style={{
             backgroundColor: '#F7F8FA',
             border: '1px solid rgba(255, 255, 255, 0.9)',
