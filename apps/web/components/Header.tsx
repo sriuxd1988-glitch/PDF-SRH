@@ -65,7 +65,7 @@ export function Header() {
 
   return (
     <header className="sticky top-0 z-50 w-full bg-white dark:bg-[#14141c] border-b border-[#e2e8f0] dark:border-[#242430] shadow-xs transition-colors">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 h-18 flex items-center justify-between">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 flex items-center justify-between">
         {/* Left: Brand Logo */}
         <div className="flex items-center gap-8">
           <Link href="/" className="flex items-center gap-2.5 group">
@@ -201,7 +201,7 @@ export function Header() {
               </button>
 
               {openMenu === 'all' && (
-                <div className="fixed left-4 right-4 top-18 max-w-7xl mx-auto bg-white dark:bg-[#181824] rounded-2xl shadow-2xl border border-[#e2e8f0] dark:border-[#2a2a38] p-8 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-6 animate-in fade-in zoom-in-95 duration-150 z-50">
+                <div className="fixed left-4 right-4 top-[88px] max-w-7xl mx-auto bg-white dark:bg-[#181824] rounded-2xl shadow-2xl border border-[#e2e8f0] dark:border-[#2a2a38] p-8 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-6 animate-in fade-in zoom-in-95 duration-150 z-50">
                   {/* Column 1: Organize PDF */}
                   <div>
                     <h4 className="text-[11px] font-bold uppercase tracking-wider text-[#64748b] dark:text-[#94a3b8] mb-3">
