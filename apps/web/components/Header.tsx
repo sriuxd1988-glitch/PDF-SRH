@@ -386,6 +386,13 @@ export function Header() {
                 </div>
               )}
             </div>
+
+            <Link
+              href="/testing"
+              className="py-2 hover:text-[var(--primary-500)] transition-colors whitespace-nowrap"
+            >
+              Testing
+            </Link>
           </nav>
         </div>
 
@@ -528,6 +535,14 @@ export function Header() {
               className="text-xs font-bold uppercase tracking-wider text-[#181b20] dark:text-white py-2"
             >
               Blog & PDF Guides
+            </Link>
+
+            <Link
+              href="/testing"
+              onClick={() => setMobileMenuOpen(false)}
+              className="text-xs font-bold uppercase tracking-wider text-[#181b20] dark:text-white py-2"
+            >
+              Testing
             </Link>
           </div>
 
