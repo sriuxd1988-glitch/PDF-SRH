@@ -8,6 +8,7 @@ import { Header } from '../components/Header';
 import { Footer } from '../components/Footer';
 import { DesignTokenSync } from '@simplifypdf/ui';
 import { PwaRegister } from '../components/PwaRegister';
+import { FloatingMagicButton } from '../components/FloatingMagicButton';
 
 const inter = Inter({ subsets: ['latin'], variable: '--font-body' });
 const interTight = Inter_Tight({ subsets: ['latin'], variable: '--font-heading' });
@@ -56,6 +57,7 @@ export default function RootLayout({
         <Header />
         <main className="flex-1 flex flex-col">{children}</main>
         <Footer />
+        <FloatingMagicButton />
       </body>
     </html>
   );
