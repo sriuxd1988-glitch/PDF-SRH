@@ -24,6 +24,8 @@ import {
   Search,
   Check,
   ShieldCheck,
+  BadgeCheck,
+  ChevronDown,
   Sparkles,
   ArrowRight,
   Sliders,
@@ -263,6 +265,18 @@ export function IntroStoryStudio() {
   const [statusLog, setStatusLog] = useState('Awaiting ingestion...');
   const [downloadUrl, setDownloadUrl] = useState<string | null>(null);
 
+  // Station 02 searchable dropdown state
+  const [isToolDropdownOpen, setIsToolDropdownOpen] = useState(false);
+  const [dropdownSearch, setDropdownSearch] = useState('');
+
+  const dropdownFilteredTools = useMemo(() => {
+    const q = dropdownSearch.trim().toLowerCase();
+    if (!q) return SYSTEM_TOOLS;
+    return SYSTEM_TOOLS.filter(
+      (t) => t.name.toLowerCase().includes(q) || t.group.toLowerCase().includes(q)
+    );
+  }, [dropdownSearch]);
+
   const groupedTools = useMemo(() => {
     const q = toolSearch.trim().toLowerCase();
     const list = q
@@ -417,24 +431,19 @@ export function IntroStoryStudio() {
             <div>
               <div className="flex items-center gap-2 text-[13px] font-bold text-[#1E293B]">
                 <span>SimplifyPDF Data System</span>
-                <span className="text-[#CBD5E1]">/</span>
-                <span className="text-[#1A73E8]">{selectedTool.name}</span>
               </div>
-              <div className="text-[11px] text-[#64748B] font-mono">{statusLog}</div>
             </div>
           </div>
 
-          {/* Live Alert & Telemetry Badges (XDragon Style) */}
+          {/* Live Trust Badges */}
           <div className="flex flex-wrap items-center gap-3 text-[11px] font-semibold">
             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#ECFDF5] text-[#00A843]">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#00C853] animate-pulse" />
-              12 Workers Ready
+              <BadgeCheck className="w-3.5 h-3.5" />
+              Verified
             </span>
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#FFF8E1] text-[#D97706]">
-              ▲ 2h Auto-Shred
-            </span>
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#FEF2F2] text-[#E53935]">
-              ● AES-256 Active
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#EFF6FF] text-[#1A73E8]">
+              <ShieldCheck className="w-3.5 h-3.5" />
+              Trusted By Users
             </span>
             {file && (
               <button
@@ -455,7 +464,7 @@ export function IntroStoryStudio() {
           <aside className="border-b lg:border-b-0 lg:border-r border-[#EEF2F6] bg-[#FAFBFD] p-5 flex flex-col gap-4">
             <div className="flex items-center justify-between px-1">
               <span className="text-[11px] font-bold uppercase tracking-wider text-[#64748B]">
-                All Pipeline Tools
+                All PDF Tools
               </span>
               <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-[#EFF6FF] text-[#1A73E8]">
                 {SYSTEM_TOOLS.length}
@@ -522,10 +531,10 @@ export function IntroStoryStudio() {
             <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
               <div>
                 <h1 className="text-[22px] sm:text-[26px] font-bold tracking-tight text-[#1E293B]">
-                  {selectedTool.name} Spatial Pipeline
+                  Hello, Welcome to mixPDF space!
                 </h1>
                 <p className="text-[13px] text-[#64748B] mt-0.5">
-                  {selectedTool.tagline} · Engine: <span className="font-mono text-[#1A73E8]">{selectedTool.engine}</span>
+                  All-in-one PDF workspace to compress, merge, split, convert, and secure your documents in seconds.
                 </p>
               </div>
 
@@ -617,10 +626,10 @@ export function IntroStoryStudio() {
                   </div>
                 </div>
 
-                {/* STATION 02: CONFIGURATION GATE */}
+                {/* STATION 02: CONFIGURATION GATE (Searchable Tool Dropdown + Settings Box Below) */}
                 <div
                   aria-disabled={!file}
-                  className={`rounded-2xl p-4 border transition-all duration-300 flex flex-col justify-between ${
+                  className={`rounded-2xl p-4 border transition-all duration-300 flex flex-col justify-between relative ${
                     !file
                       ? 'border-[#EEF2F6] bg-[#F8FAFC] opacity-45 grayscale pointer-events-none select-none'
                       : stage === 2
@@ -636,16 +645,79 @@ export function IntroStoryStudio() {
                         02
                       </span>
                       <span className="text-[11px] font-bold uppercase tracking-wider text-[#FFA000]">
-                        Parameters
+                        Select Tool
                       </span>
                     </div>
-                    <div className="text-[13px] font-bold text-[#1E293B] mt-0.5 flex items-center gap-1.5">
-                      <Sliders className="w-3.5 h-3.5 text-[#1A73E8]" />
-                      <span>{selectedTool.name} Config</span>
+
+                    {/* Searchable Tool Dropdown */}
+                    <div className="relative mt-1.5">
+                      <button
+                        type="button"
+                        disabled={!file}
+                        onClick={() => setIsToolDropdownOpen((o) => !o)}
+                        className="w-full flex items-center justify-between px-3 py-2 rounded-xl border border-[#E2E8F0] bg-white hover:border-[#1A73E8] text-left text-[12px] font-bold text-[#1E293B] transition-colors cursor-pointer"
+                      >
+                        <span className="flex items-center gap-1.5 truncate">
+                          <Sliders className="w-3.5 h-3.5 text-[#1A73E8] shrink-0" />
+                          <span className="truncate">{selectedTool.name}</span>
+                        </span>
+                        <ChevronDown
+                          className={`w-3.5 h-3.5 text-[#64748B] shrink-0 transition-transform ${
+                            isToolDropdownOpen ? 'rotate-180' : ''
+                          }`}
+                        />
+                      </button>
+
+                      {isToolDropdownOpen && file && (
+                        <div className="absolute left-0 right-0 bottom-full mb-1.5 z-40 rounded-xl border border-[#E2E8F0] bg-white shadow-xl p-2 flex flex-col gap-1.5">
+                          <div className="relative">
+                            <Search className="w-3 h-3 absolute left-2.5 top-1/2 -translate-y-1/2 text-[#94A3B8]" />
+                            <input
+                              type="text"
+                              value={dropdownSearch}
+                              onChange={(e) => setDropdownSearch(e.target.value)}
+                              placeholder="Search 58 tools..."
+                              autoFocus
+                              className="w-full pl-7 pr-2 py-1.5 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] text-[11px] text-[#1E293B] focus:outline-none focus:border-[#1A73E8]"
+                            />
+                          </div>
+                          <div className="max-h-44 overflow-y-auto flex flex-col gap-0.5 pr-0.5">
+                            {dropdownFilteredTools.map((t) => {
+                              const Icon = t.icon;
+                              const isSel = t.slug === selectedTool.slug;
+                              return (
+                                <button
+                                  key={t.slug}
+                                  type="button"
+                                  onClick={() => {
+                                    setSelectedTool(t);
+                                    setIsToolDropdownOpen(false);
+                                    setDropdownSearch('');
+                                    if (stage === 4) setStage(2);
+                                  }}
+                                  className={`w-full flex items-center gap-2 px-2 py-1.5 rounded-lg text-left text-[11px] transition-colors cursor-pointer ${
+                                    isSel
+                                      ? 'bg-[#EFF6FF] text-[#1A73E8] font-semibold'
+                                      : 'text-[#475569] hover:bg-[#F1F5F9]'
+                                  }`}
+                                >
+                                  <Icon className="w-3.5 h-3.5 shrink-0" style={{ color: t.dotColor }} />
+                                  <span className="truncate">{t.name}</span>
+                                </button>
+                              );
+                            })}
+                            {dropdownFilteredTools.length === 0 && (
+                              <div className="text-[11px] text-[#94A3B8] text-center py-2">
+                                No matching tools
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      )}
                     </div>
 
-                    {/* Dynamic Compact Parameter Control */}
-                    <div className="mt-2.5">
+                    {/* Desired Tool Settings Box Below Dropdown */}
+                    <div className="mt-2.5 p-2.5 rounded-xl bg-white border border-[#E2E8F0]">
                       {selectedTool.slug === 'compress' && (
                         <div className="grid grid-cols-3 gap-1">
                           {(['basic', 'recommended', 'extreme'] as const).map((lvl) => (
@@ -827,69 +899,6 @@ export function IntroStoryStudio() {
                       </div>
                     )}
                   </div>
-                </div>
-              </div>
-            </div>
-
-            {/* BOTTOM ARCHITECTURAL KPI TICKER & AVATAR STACK (XDragon Style) */}
-            <div className="mt-6 pt-5 border-t border-[#EEF2F6] flex flex-wrap items-center justify-between gap-4">
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 flex-1">
-                <div className="flex items-center gap-3">
-                  <div>
-                    <div className="text-[10px] font-bold uppercase text-[#94A3B8]">Success Rate</div>
-                    <div className="text-[16px] font-bold text-[#1E293B]">
-                      99.8% <span className="text-[11px] text-[#00C853]">+1.4%</span>
-                    </div>
-                  </div>
-                  <MiniSparkline color="#00C853" />
-                </div>
-
-                <div className="flex items-center gap-3">
-                  <div>
-                    <div className="text-[10px] font-bold uppercase text-[#94A3B8]">Avg Latency</div>
-                    <div className="text-[16px] font-bold text-[#1E293B]">
-                      1.2s <span className="text-[11px] text-[#1A73E8]">Fast</span>
-                    </div>
-                  </div>
-                  <MiniSparkline color="#1A73E8" />
-                </div>
-
-                <div className="flex items-center gap-3">
-                  <div>
-                    <div className="text-[10px] font-bold uppercase text-[#94A3B8]">Size Saved</div>
-                    <div className="text-[16px] font-bold text-[#1E293B]">
-                      65% <span className="text-[11px] text-[#00C853]">Avg</span>
-                    </div>
-                  </div>
-                  <MiniSparkline color="#00C853" />
-                </div>
-
-                <div className="flex items-center gap-3">
-                  <div>
-                    <div className="text-[10px] font-bold uppercase text-[#94A3B8]">Security</div>
-                    <div className="text-[14px] font-bold text-[#1E293B] flex items-center gap-1">
-                      <ShieldCheck className="w-4 h-4 text-[#00C853]" />
-                      <span>256-bit AES</span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Live Collaborators / Active Nodes Stack */}
-              <div className="flex items-center gap-2.5">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-[#94A3B8]">
-                  Active Cluster
-                </span>
-                <div className="flex -space-x-2">
-                  {['#1A73E8', '#00C853', '#FFA000', '#FF5252'].map((bg, i) => (
-                    <div
-                      key={i}
-                      className="w-7 h-7 rounded-full border-2 border-white text-[10px] font-bold text-white flex items-center justify-center shadow-xs"
-                      style={{ backgroundColor: bg }}
-                    >
-                      N{i + 1}
-                    </div>
-                  ))}
                 </div>
               </div>
             </div>
