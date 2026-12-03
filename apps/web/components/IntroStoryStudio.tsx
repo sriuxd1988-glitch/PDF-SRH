@@ -537,17 +537,6 @@ export function IntroStoryStudio() {
                   All-in-one PDF workspace to compress, merge, split, convert, and secure your documents in seconds.
                 </p>
               </div>
-
-              {!file && (
-                <button
-                  type="button"
-                  onClick={loadSampleFile}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-[#E2E8F0] bg-[#F8FAFC] hover:bg-[#EFF6FF] hover:border-[#1A73E8] text-[12px] font-semibold text-[#1E293B] transition-all cursor-pointer"
-                >
-                  <Sparkles className="w-3.5 h-3.5 text-[#1A73E8]" />
-                  <span>Load Sample PDF</span>
-                </button>
-              )}
             </div>
 
             {/* 4-STATION ISOMETRIC TRAJECTORY */}
@@ -601,7 +590,7 @@ export function IntroStoryStudio() {
                         01
                       </span>
                       <span className="text-[11px] font-bold uppercase tracking-wider text-[#FF5252]">
-                        {file ? 'Ingested' : 'Input'}
+                        {file ? 'UPLOAD' : 'Input'}
                       </span>
                     </div>
                     <div className="text-[13px] font-bold text-[#1E293B] mt-0.5">
@@ -816,7 +805,7 @@ export function IntroStoryStudio() {
                         03
                       </span>
                       <span className="text-[11px] font-bold font-mono text-[#1A73E8]">
-                        {stage === 3 ? `${progress}%` : stage > 3 ? '100%' : 'Idle'}
+                        {stage === 3 ? `${progress}%` : stage > 3 ? '100%' : 'PROCESSING'}
                       </span>
                     </div>
                     <div className="text-[13px] font-bold text-[#1E293B] mt-0.5">
@@ -871,7 +860,7 @@ export function IntroStoryStudio() {
                         </span>
                       ) : (
                         <span className="text-[11px] font-bold uppercase tracking-wider text-[#00A843]">
-                          {stage === 4 ? 'Dispatched' : 'Output'}
+                          {stage === 4 ? 'Dispatched' : 'RESULT'}
                         </span>
                       )}
                     </div>
