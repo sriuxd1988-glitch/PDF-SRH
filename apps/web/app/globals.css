@@ -74,3 +74,16 @@
 .animate-sheet-right {
   animation: floatSheetRight 4.5s ease-in-out infinite;
 }
+
+@keyframes pipelineFlow {
+  0% {
+    stroke-dashoffset: 36;
+  }
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+.animate-pipeline-flow {
+  animation: pipelineFlow 1.2s linear infinite;
+}
