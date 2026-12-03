@@ -42,14 +42,26 @@ export function Header() {
   const menuTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   useEffect(() => {
-    const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
-    setTheme(isDark ? 'dark' : 'light');
+    const saved = typeof window !== 'undefined' ? localStorage.getItem('simplifypdf-theme') : null;
+    const isDark =
+      saved === 'dark' ||
+      (!saved && document.documentElement.getAttribute('data-theme') === 'dark');
+    const initialTheme = isDark ? 'dark' : 'light';
+    setTheme(initialTheme);
+    document.documentElement.setAttribute('data-theme', initialTheme);
+    document.documentElement.classList.toggle('dark', isDark);
   }, []);
 
   const toggleTheme = () => {
     const nextTheme = theme === 'light' ? 'dark' : 'light';
     setTheme(nextTheme);
     document.documentElement.setAttribute('data-theme', nextTheme);
+    document.documentElement.classList.toggle('dark', nextTheme === 'dark');
+    try {
+      localStorage.setItem('simplifypdf-theme', nextTheme);
+    } catch {
+      // ignore storage errors
+    }
   };
 
   const handleMouseEnter = (menu: 'convert' | 'all') => {

@@ -35,3 +35,42 @@
     color: #ffffff !important;
   }
 }
+
+@keyframes floatDocument {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+@keyframes floatSheetLeft {
+  0%, 100% {
+    transform: rotate(-8deg) translate(-10px, 2px);
+  }
+  50% {
+    transform: rotate(-11deg) translate(-14px, -3px);
+  }
+}
+
+@keyframes floatSheetRight {
+  0%, 100% {
+    transform: rotate(7deg) translate(10px, 3px);
+  }
+  50% {
+    transform: rotate(10deg) translate(14px, -2px);
+  }
+}
+
+.animate-doc-float {
+  animation: floatDocument 4s ease-in-out infinite;
+}
+
+.animate-sheet-left {
+  animation: floatSheetLeft 4.5s ease-in-out infinite;
+}
+
+.animate-sheet-right {
+  animation: floatSheetRight 4.5s ease-in-out infinite;
+}

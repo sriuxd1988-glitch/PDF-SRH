@@ -2,6 +2,7 @@
 
 import React, { useState, useMemo } from 'react';
 import Link from 'next/link';
+import { HeroAnimatedDropZone } from '../components/HeroAnimatedDropZone';
 import {
   FileText,
   FileSpreadsheet,
@@ -688,8 +689,10 @@ export default function HomePage() {
 
   return (
     <div className="flex flex-col min-h-screen bg-[#fafafc] dark:bg-[#0c0c12] antialiased">
-      {/* 1. HERO SECTION (iLovePDF Style) */}
-      <section className="pt-16 sm:pt-20 pb-10 px-4 sm:px-6 max-w-5xl mx-auto text-center flex flex-col items-center">
+      {/* 1. HERO SECTION */}
+      <section className="pt-10 sm:pt-14 pb-10 px-4 sm:px-6 max-w-5xl mx-auto text-center flex flex-col items-center">
+        <HeroAnimatedDropZone />
+
         <h1 className="font-heading font-extrabold text-3xl sm:text-4xl lg:text-5xl text-[#181b20] dark:text-white tracking-[-0.02em] leading-[1.25] max-w-4xl">
           Every tool you need to work with PDFs <br className="hidden sm:inline" />
           in one place
