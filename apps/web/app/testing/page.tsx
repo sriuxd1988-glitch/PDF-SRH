@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useMemo } from 'react';
 import {
   Upload,
   X,
@@ -14,9 +14,25 @@ import {
   Combine,
   Scissors,
   Lock,
+  Unlock,
   Download,
   Loader2,
   CheckCircle2,
+  Search,
+  RotateCw,
+  Trash2,
+  Layers,
+  EyeOff,
+  FilePenLine,
+  ScanText,
+  Wrench,
+  Stamp,
+  Crop,
+  Hash,
+  Sliders,
+  ShieldCheck,
+  Cpu,
+  Play,
 } from 'lucide-react';
 
 interface UploadItem {
@@ -31,11 +47,55 @@ interface UploadItem {
   rawFile: File;
 }
 
-type ToolActionId = 'compress' | 'merge' | 'split' | 'protect';
+interface ToolDef {
+  slug: string;
+  name: string;
+  category: 'Organize' | 'Optimize' | 'Convert' | 'Edit' | 'Security';
+  desc: string;
+  engine: string;
+  color: string;
+  icon: React.ComponentType<{ className?: string; style?: React.CSSProperties }>;
+}
+
+const ALL_TESTING_TOOLS: ToolDef[] = [
+  { slug: 'compress', name: 'Compress PDF', category: 'Optimize', desc: 'Reduce PDF file size by up to 85% while keeping crisp vector fonts and images.', engine: 'pikepdf + qpdf', color: '#10B981', icon: Minimize2 },
+  { slug: 'merge', name: 'Merge PDF', category: 'Organize', desc: 'Combine multiple PDF documents into a single unified file in custom order.', engine: 'pikepdf stream binder', color: '#EA580C', icon: Combine },
+  { slug: 'split', name: 'Split PDF', category: 'Organize', desc: 'Extract individual pages or custom page ranges into separate PDF documents.', engine: 'qpdf page extractor', color: '#7C3AED', icon: Scissors },
+  { slug: 'pdf-to-word', name: 'PDF to Word', category: 'Convert', desc: 'Convert PDF documents into editable Microsoft Word DOCX files.', engine: 'pdf2docx + LibreOffice', color: '#185ABD', icon: FileText },
+  { slug: 'word-to-pdf', name: 'Word to PDF', category: 'Convert', desc: 'Convert DOC and DOCX Word documents into standardized PDF files.', engine: 'Headless LibreOffice', color: '#185ABD', icon: FileText },
+  { slug: 'pdf-to-excel', name: 'PDF to Excel', category: 'Convert', desc: 'Extract tables from PDF directly into structured XLSX spreadsheets.', engine: 'pdfplumber + openpyxl', color: '#107C41', icon: FileSpreadsheet },
+  { slug: 'excel-to-pdf', name: 'Excel to PDF', category: 'Convert', desc: 'Convert XLS and XLSX spreadsheets to printable PDF pages.', engine: 'LibreOffice Calc', color: '#107C41', icon: FileSpreadsheet },
+  { slug: 'pdf-to-powerpoint', name: 'PDF to PowerPoint', category: 'Convert', desc: 'Turn PDF pages into editable PPT and PPTX presentation slides.', engine: 'pypdfium2 + python-pptx', color: '#D83B01', icon: Presentation },
+  { slug: 'powerpoint-to-pdf', name: 'PowerPoint to PDF', category: 'Convert', desc: 'Convert PPT and PPTX slide decks into crisp vector PDF documents.', engine: 'LibreOffice Impress', color: '#D83B01', icon: Presentation },
+  { slug: 'jpg-to-pdf', name: 'JPG to PDF', category: 'Convert', desc: 'Compile JPG, PNG, and WebP images into a single PDF document.', engine: 'img2pdf lossless', color: '#F59E0B', icon: ImageIcon },
+  { slug: 'pdf-to-jpg', name: 'PDF to JPG', category: 'Convert', desc: 'Render PDF pages into high-resolution JPG or PNG images.', engine: 'pypdfium2 rasterizer', color: '#F59E0B', icon: ImageIcon },
+  { slug: 'delete-pages', name: 'Delete PDF Pages', category: 'Organize', desc: 'Remove unwanted, blank, or duplicate pages from any PDF.', engine: 'pikepdf catalog pruner', color: '#E11D48', icon: Trash2 },
+  { slug: 'extract-pages', name: 'Extract PDF Pages', category: 'Organize', desc: 'Pull out specific pages into a clean new PDF document.', engine: 'qpdf extractor', color: '#7C3AED', icon: Layers },
+  { slug: 'organize', name: 'Organize PDF', category: 'Organize', desc: 'Sort, reorder, duplicate, and arrange PDF pages visually.', engine: 'pikepdf catalog', color: '#7C3AED', icon: Layers },
+  { slug: 'rotate', name: 'Rotate PDF', category: 'Edit', desc: 'Rotate PDF pages 90°, 180°, or 270° permanently.', engine: 'pikepdf transform', color: '#7C3AED', icon: RotateCw },
+  { slug: 'protect', name: 'Protect PDF', category: 'Security', desc: 'Encrypt PDF files with military-grade 256-bit AES password protection.', engine: 'qpdf AES-256', color: '#007AFF', icon: Lock },
+  { slug: 'unlock', name: 'Unlock PDF', category: 'Security', desc: 'Remove passwords and printing or copying restrictions from PDFs.', engine: 'qpdf decryptor', color: '#0D9488', icon: Unlock },
+  { slug: 'redact', name: 'Redact PDF', category: 'Security', desc: 'Permanently sanitize sensitive text, PII, and confidential blocks.', engine: 'pypdfium2 sanitizer', color: '#DC2626', icon: EyeOff },
+  { slug: 'esign', name: 'Sign PDF', category: 'Security', desc: 'Draw, type, or stamp legally binding electronic signatures.', engine: 'pyHanko + PDF/A', color: '#E91E63', icon: FilePenLine },
+  { slug: 'watermark', name: 'Watermark PDF', category: 'Edit', desc: 'Stamp customizable text or confidential watermarks across pages.', engine: 'reportlab + pikepdf', color: '#0D9488', icon: Stamp },
+  { slug: 'number-pages', name: 'Number Pages', category: 'Edit', desc: 'Add custom page numbers, headers, or Bates numbering.', engine: 'reportlab + pikepdf', color: '#0D9488', icon: Hash },
+  { slug: 'crop', name: 'Crop PDF', category: 'Edit', desc: 'Trim margins and adjust visible page viewports cleanly.', engine: 'pikepdf MediaBox', color: '#0D9488', icon: Crop },
+  { slug: 'ocr', name: 'PDF OCR', category: 'Optimize', desc: 'Recognize scanned text and generate searchable PDF/A files.', engine: 'Tesseract OCR + ocrmypdf', color: '#E53935', icon: ScanText },
+  { slug: 'repair', name: 'Repair PDF', category: 'Optimize', desc: 'Rebuild corrupted cross-reference tables and damaged PDF streams.', engine: 'qpdf --linearize', color: '#E53935', icon: Wrench },
+  { slug: 'flatten', name: 'Flatten PDF', category: 'Security', desc: 'Merge interactive form fields and annotations into static layers.', engine: 'pypdfium2 flattener', color: '#F43F5E', icon: Layers },
+  { slug: 'pdf-to-pdfa', name: 'PDF to PDF/A', category: 'Convert', desc: 'Convert documents to ISO-19005 archival PDF/A standards.', engine: 'ocrmypdf + qpdf', color: '#E53935', icon: FileText },
+  { slug: 'png-to-pdf', name: 'PNG to PDF', category: 'Convert', desc: 'Convert PNG graphics with transparency preserved into PDF.', engine: 'img2pdf', color: '#7C3AED', icon: ImageIcon },
+  { slug: 'pdf-to-png', name: 'PDF to PNG', category: 'Convert', desc: 'Export PDF pages into crisp, lossless PNG images.', engine: 'pypdfium2', color: '#7C3AED', icon: ImageIcon },
+  { slug: 'heic-to-pdf', name: 'HEIC to PDF', category: 'Convert', desc: 'Convert Apple iPhone HEIC/HEIF photos into universal PDFs.', engine: 'pillow-heif + img2pdf', color: '#4F46E5', icon: ImageIcon },
+  { slug: 'html-to-pdf', name: 'HTML to PDF', category: 'Convert', desc: 'Render HTML pages and web content into pixel-perfect PDFs.', engine: 'WeasyPrint / Chromium', color: '#0288D1', icon: FileText },
+  { slug: 'txt-to-pdf', name: 'TXT to PDF', category: 'Convert', desc: 'Convert plain text files into clean, paginated PDFs.', engine: 'reportlab', color: '#475569', icon: FileText },
+  { slug: 'csv-to-pdf', name: 'CSV to PDF', category: 'Convert', desc: 'Render CSV tabular datasets into clean formatted PDF tables.', engine: 'reportlab + pandas', color: '#107C41', icon: FileSpreadsheet },
+  { slug: 'epub-to-pdf', name: 'EPUB to PDF', category: 'Convert', desc: 'Convert EPUB digital eBooks into printable PDF documents.', engine: 'Calibre / WeasyPrint', color: '#D97706', icon: FileText },
+];
 
 interface ProcessJob {
-  action: ToolActionId;
-  title: string;
+  toolSlug: string;
+  toolName: string;
   status: 'processing' | 'completed';
   progress: number;
   stepText: string;
@@ -46,80 +106,86 @@ interface ProcessJob {
   savingsPercent: number;
 }
 
-const TOOL_ACTIONS: {
-  id: ToolActionId;
-  label: string;
-  title: string;
-  icon: React.ComponentType<{ className?: string; style?: React.CSSProperties }>;
-  color: string;
-}[] = [
-  { id: 'compress', label: 'Compress', title: 'Compress PDF', icon: Minimize2, color: '#10B981' },
-  { id: 'merge', label: 'Merge PDF', title: 'Merge PDF', icon: Combine, color: '#EA580C' },
-  { id: 'split', label: 'Split PDF', title: 'Split PDF', icon: Scissors, color: '#7C3AED' },
-  { id: 'protect', label: 'Protect', title: 'Protect PDF', icon: Lock, color: '#007AFF' },
-];
-
 export default function TestingPage() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isDragging, setIsDragging] = useState(false);
+
+  // Column 1 state: Tool search & selection
+  const [toolSearch, setToolSearch] = useState('');
+  const [selectedToolSlug, setSelectedToolSlug] = useState<string>('compress');
+
+  // Column 2 state: Uploaded files & Processing/Result
   const [uploadedFiles, setUploadedFiles] = useState<UploadItem[]>([]);
   const [isUploading, setIsUploading] = useState(false);
   const [processJob, setProcessJob] = useState<ProcessJob | null>(null);
 
-  // Animate upload progress for Card 2
+  // Column 3 state: Tool-specific settings
+  const [compressLevel, setCompressLevel] = useState<'basic' | 'recommended' | 'extreme'>('recommended');
+  const [linearizePdf, setLinearizePdf] = useState(true);
+  const [pageRange, setPageRange] = useState('1-3, 5');
+  const [password, setPassword] = useState('');
+  const [allowPrinting, setAllowPrinting] = useState(true);
+  const [rotationAngle, setRotationAngle] = useState<90 | 180 | 270>(90);
+  const [watermarkText, setWatermarkText] = useState('CONFIDENTIAL');
+  const [watermarkOpacity, setWatermarkOpacity] = useState(35);
+  const [ocrLanguage, setOcrLanguage] = useState('English');
+  const [pageSize, setPageSize] = useState<'Auto' | 'A4' | 'Letter'>('Auto');
+
+  const selectedTool = useMemo(
+    () => ALL_TESTING_TOOLS.find((t) => t.slug === selectedToolSlug) || ALL_TESTING_TOOLS[0],
+    [selectedToolSlug]
+  );
+
+  const filteredTools = useMemo(() => {
+    const q = toolSearch.trim().toLowerCase();
+    if (!q) return ALL_TESTING_TOOLS;
+    return ALL_TESTING_TOOLS.filter(
+      (t) =>
+        t.name.toLowerCase().includes(q) ||
+        t.category.toLowerCase().includes(q) ||
+        t.slug.toLowerCase().includes(q)
+    );
+  }, [toolSearch]);
+
+  // Animate file upload progress
   useEffect(() => {
     if (!isUploading) return;
-
     const timer = setInterval(() => {
       setUploadedFiles((prev) => {
         let anyRemaining = false;
         const next = prev.map((item) => {
           if (item.completed) return item;
-          const nextProgress = Math.min(100, item.progress + 12);
-          const remaining = Math.max(0, Math.ceil(((100 - nextProgress) / 100) * 4));
+          const nextProgress = Math.min(100, item.progress + 14);
+          const remaining = Math.max(0, Math.ceil(((100 - nextProgress) / 100) * 3));
           if (nextProgress < 100) {
             anyRemaining = true;
             return { ...item, progress: nextProgress, secondsLeft: remaining };
           }
           return { ...item, progress: 100, secondsLeft: 0, completed: true };
         });
-
-        if (!anyRemaining) {
-          setIsUploading(false);
-        }
+        if (!anyRemaining) setIsUploading(false);
         return next;
       });
-    }, 160);
-
+    }, 150);
     return () => clearInterval(timer);
   }, [isUploading]);
 
-  // Animate processing progress for Card 3
+  // Animate tool processing progress
   useEffect(() => {
     if (!processJob || processJob.status !== 'processing') return;
-
     const timer = setInterval(() => {
       setProcessJob((prev) => {
         if (!prev || prev.status !== 'processing') return prev;
-        const nextProgress = Math.min(100, prev.progress + 8);
-
-        let stepText = 'Initializing engine...';
-        if (nextProgress >= 20 && nextProgress < 55) {
-          stepText =
-            prev.action === 'compress'
-              ? 'Optimizing streams & image DPI...'
-              : prev.action === 'merge'
-                ? 'Combining document catalogs...'
-                : prev.action === 'split'
-                  ? 'Extracting page trees...'
-                  : 'Applying 256-bit AES encryption...';
-        } else if (nextProgress >= 55 && nextProgress < 95) {
-          stepText = 'Finalizing output document...';
+        const nextProgress = Math.min(100, prev.progress + 10);
+        let stepText = `Initializing ${prev.toolName}...`;
+        if (nextProgress >= 25 && nextProgress < 65) {
+          stepText = `Executing ${selectedTool.engine}...`;
+        } else if (nextProgress >= 65 && nextProgress < 98) {
+          stepText = 'Finalizing & packaging output...';
         }
-
         if (nextProgress >= 100) {
-          const firstFile = uploadedFiles[0];
-          const url = firstFile ? URL.createObjectURL(firstFile.rawFile) : null;
+          const first = uploadedFiles[0];
+          const url = first ? URL.createObjectURL(first.rawFile) : null;
           return {
             ...prev,
             status: 'completed',
@@ -128,17 +194,11 @@ export default function TestingPage() {
             downloadUrl: url,
           };
         }
-
-        return {
-          ...prev,
-          progress: nextProgress,
-          stepText,
-        };
+        return { ...prev, progress: nextProgress, stepText };
       });
-    }, 140);
-
+    }, 130);
     return () => clearInterval(timer);
-  }, [processJob, uploadedFiles]);
+  }, [processJob, uploadedFiles, selectedTool.engine]);
 
   const formatFileSize = (bytes: number) => {
     if (bytes === 0) return '0 B';
@@ -160,15 +220,15 @@ export default function TestingPage() {
         format: ext,
         sizeBytes: file.size,
         sizeLabel: formatFileSize(file.size),
-        progress: 20,
-        secondsLeft: 3,
+        progress: 25,
+        secondsLeft: 2,
         completed: false,
         rawFile: file,
       };
     });
-
     setUploadedFiles((prev) => [...prev, ...newItems]);
     setIsUploading(true);
+    setProcessJob(null);
   };
 
   const removeFile = (id: string) => {
@@ -177,59 +237,56 @@ export default function TestingPage() {
       if (next.length === 0) {
         setIsUploading(false);
         setProcessJob(null);
-      } else if (next.every((f) => f.completed)) {
-        setIsUploading(false);
       }
       return next;
     });
   };
 
-  const handleCancelAll = () => {
+  const handleClearAll = () => {
     setIsUploading(false);
     setUploadedFiles([]);
     setProcessJob(null);
   };
 
-  const handleUploadClick = () => {
+  const runSelectedTool = () => {
     if (uploadedFiles.length === 0) {
       fileInputRef.current?.click();
       return;
     }
-    const hasIncomplete = uploadedFiles.some((f) => !f.completed);
-    if (hasIncomplete) {
-      setIsUploading(true);
-    } else {
-      fileInputRef.current?.click();
-    }
-  };
-
-  const startToolProcess = (actionId: ToolActionId) => {
-    if (uploadedFiles.length === 0) return;
-    const tool = TOOL_ACTIONS.find((t) => t.id === actionId)!;
     const totalBytes = uploadedFiles.reduce((acc, f) => acc + f.sizeBytes, 0);
-    const firstFile = uploadedFiles[0];
-    const baseName = firstFile.name;
+    const first = uploadedFiles[0];
+    const ratio =
+      selectedTool.slug === 'compress'
+        ? compressLevel === 'extreme'
+          ? 0.25
+          : compressLevel === 'recommended'
+            ? 0.35
+            : 0.65
+        : 1;
 
-    const prefix =
-      actionId === 'compress'
-        ? 'compressed'
-        : actionId === 'merge'
-          ? 'merged'
-          : actionId === 'split'
-            ? 'split'
-            : 'protected';
-
-    const savingsPercent = actionId === 'compress' ? 65 : 0;
-    const resultBytes =
-      actionId === 'compress' ? Math.max(1, Math.round(totalBytes * 0.35)) : totalBytes;
+    const savingsPercent =
+      selectedTool.slug === 'compress' ? Math.round((1 - ratio) * 100) : 0;
+    const resultBytes = Math.max(1, Math.round(totalBytes * ratio));
 
     setProcessJob({
-      action: actionId,
-      title: tool.title,
+      toolSlug: selectedTool.slug,
+      toolName: selectedTool.name,
       status: 'processing',
       progress: 12,
-      stepText: 'Preparing secure worker...',
-      outputFilename: `${prefix}_${baseName}.${firstFile.format.toLowerCase()}`,
+      stepText: 'Preparing isolated sandbox...',
+      outputFilename: `${selectedTool.slug}_${first.name}.${
+        selectedTool.slug === 'pdf-to-word'
+          ? 'docx'
+          : selectedTool.slug === 'pdf-to-excel'
+            ? 'xlsx'
+            : selectedTool.slug === 'pdf-to-powerpoint'
+              ? 'pptx'
+              : selectedTool.slug === 'pdf-to-jpg'
+                ? 'jpg'
+                : selectedTool.slug === 'pdf-to-png'
+                  ? 'png'
+                  : 'pdf'
+      }`,
       downloadUrl: null,
       originalSizeLabel: formatFileSize(totalBytes),
       resultSizeLabel: formatFileSize(resultBytes),
@@ -240,36 +297,33 @@ export default function TestingPage() {
   const renderFormatIcon = (format: string) => {
     const fmt = format.toUpperCase();
     if (['XLS', 'XLSX', 'CSV'].includes(fmt)) {
-      return <FileSpreadsheet className="w-6 h-6" style={{ color: '#10B981' }} />;
+      return <FileSpreadsheet className="w-5 h-5" style={{ color: '#10B981' }} />;
     }
     if (['PPT', 'PPTX'].includes(fmt)) {
-      return <Presentation className="w-6 h-6" style={{ color: '#EA580C' }} />;
+      return <Presentation className="w-5 h-5" style={{ color: '#EA580C' }} />;
     }
     if (['JPG', 'JPEG', 'PNG', 'WEBP', 'HEIC', 'GIF'].includes(fmt)) {
-      return <ImageIcon className="w-6 h-6" style={{ color: '#8B5CF6' }} />;
+      return <ImageIcon className="w-5 h-5" style={{ color: '#8B5CF6' }} />;
     }
-    return <FileText className="w-6 h-6" style={{ color: '#2563EB' }} />;
+    return <FileText className="w-5 h-5" style={{ color: '#2563EB' }} />;
   };
 
-  const hasFiles = uploadedFiles.length > 0;
-  const allCompleted = hasFiles && uploadedFiles.every((f) => f.completed);
-  const hasProcessCard = Boolean(processJob);
+  const SelectedToolIcon = selectedTool.icon;
 
   return (
     <div
-      className="min-h-screen w-full flex items-center justify-center p-4 sm:p-8"
+      className="min-h-screen w-full flex items-center justify-center p-4 sm:p-6 lg:p-8"
       style={{
         backgroundColor: '#ECEEF2',
         fontFamily:
           '-apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", "Segoe UI", Roboto, sans-serif',
       }}
     >
-      {/* Hidden file input */}
       <input
         ref={fileInputRef}
         type="file"
         multiple
-        accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.jpg,.jpeg,.png,.webp,.heic"
+        accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.jpg,.jpeg,.png,.webp,.heic,.txt,.csv,.epub"
         className="hidden"
         onChange={(e) => {
           handleSelectedFiles(e.target.files);
@@ -277,25 +331,124 @@ export default function TestingPage() {
         }}
       />
 
-      {/* Responsive Multi-Card Container: Vertical stack (Drop + Uploaded Files) on left, Process & Result card beside on right */}
-      <div
-        className={`w-full flex flex-col lg:flex-row items-center lg:items-stretch justify-center gap-6 transition-all duration-300 ${
-          hasProcessCard ? 'max-w-[900px]' : 'max-w-[430px]'
-        }`}
-      >
-        {/* LEFT COLUMN: DROP YOUR FILES + UPLOADED FILES BELOW IT */}
-        <div className="w-full max-w-[430px] flex flex-col gap-6 shrink-0">
-          {/* CARD 1: DROP YOUR FILES CARD */}
-          <div
-            className="w-full rounded-[38px] p-5 sm:p-6 flex flex-col justify-between transition-all"
-            style={{
-              backgroundColor: '#F7F8FA',
-              border: '1px solid rgba(255, 255, 255, 0.9)',
-              boxShadow:
-                '0 28px 65px -15px rgba(15, 23, 42, 0.14), 0 6px 20px -4px rgba(15, 23, 42, 0.05)',
-            }}
-          >
-          {/* Dashed Drop Zone */}
+      {/* 3-COLUMN WORKBENCH LAYOUT (All 3 Columns Visible by Default) */}
+      <div className="w-full max-w-[1400px] grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+        {/* ================= COLUMN 1 (LEFT): ALL TOOLS LIST & SELECTOR ================= */}
+        <aside
+          aria-label="All PDF Tools Selector"
+          className="lg:col-span-3 rounded-[34px] p-5 flex flex-col justify-between"
+          style={{
+            backgroundColor: '#F7F8FA',
+            border: '1px solid rgba(255, 255, 255, 0.9)',
+            boxShadow:
+              '0 24px 55px -15px rgba(15, 23, 42, 0.12), 0 4px 16px -4px rgba(15, 23, 42, 0.04)',
+          }}
+        >
+          <div className="flex flex-col h-full">
+            {/* Header + Count */}
+            <div className="flex items-center justify-between mb-3.5 px-1">
+              <h2 className="text-[16px] font-semibold tracking-[-0.01em]" style={{ color: '#111827' }}>
+                All Tools
+              </h2>
+              <span
+                className="text-[12px] font-semibold px-2.5 py-0.5 rounded-full"
+                style={{ backgroundColor: '#E7F0FF', color: '#007AFF' }}
+              >
+                {ALL_TESTING_TOOLS.length}
+              </span>
+            </div>
+
+            {/* Search Tools */}
+            <div className="relative mb-3.5">
+              <Search
+                className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                style={{ color: '#9CA3AF' }}
+              />
+              <input
+                type="text"
+                placeholder="Search tools..."
+                value={toolSearch}
+                onChange={(e) => setToolSearch(e.target.value)}
+                className="w-full pl-9 pr-3 py-2.5 rounded-full text-[13px] focus:outline-none transition-all"
+                style={{
+                  backgroundColor: '#FFFFFF',
+                  border: '1px solid #E2E5EB',
+                  color: '#111827',
+                }}
+              />
+            </div>
+
+            {/* Scrollable Tool List */}
+            <div className="flex flex-col gap-1.5 max-h-[540px] overflow-y-auto pr-1">
+              {filteredTools.map((tool) => {
+                const Icon = tool.icon;
+                const isSelected = tool.slug === selectedToolSlug;
+                return (
+                  <button
+                    key={tool.slug}
+                    type="button"
+                    onClick={() => {
+                      setSelectedToolSlug(tool.slug);
+                      setProcessJob(null);
+                    }}
+                    className="w-full flex items-center justify-between px-3 py-2.5 rounded-[16px] text-left transition-all cursor-pointer"
+                    style={{
+                      backgroundColor: isSelected ? '#FFFFFF' : 'transparent',
+                      border: isSelected ? '1.5px solid #007AFF' : '1.5px solid transparent',
+                      boxShadow: isSelected ? '0 4px 12px rgba(0, 122, 255, 0.08)' : 'none',
+                    }}
+                  >
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <div
+                        className="w-8 h-8 rounded-[10px] flex items-center justify-center shrink-0"
+                        style={{
+                          backgroundColor: isSelected ? '#F0F6FF' : '#FFFFFF',
+                          border: '1px solid #E6E9EF',
+                        }}
+                      >
+                        <Icon className="w-4 h-4" style={{ color: tool.color }} />
+                      </div>
+                      <div className="min-w-0">
+                        <div
+                          className="text-[13px] font-semibold truncate"
+                          style={{ color: '#111827' }}
+                        >
+                          {tool.name}
+                        </div>
+                        <div className="text-[11px]" style={{ color: '#6B7280' }}>
+                          {tool.category}
+                        </div>
+                      </div>
+                    </div>
+
+                    {isSelected && (
+                      <ArrowRight className="w-3.5 h-3.5 shrink-0" style={{ color: '#007AFF' }} />
+                    )}
+                  </button>
+                );
+              })}
+
+              {filteredTools.length === 0 && (
+                <div className="text-center py-8 text-[13px]" style={{ color: '#6B7280' }}>
+                  No tools match &ldquo;{toolSearch}&rdquo;
+                </div>
+              )}
+            </div>
+          </div>
+        </aside>
+
+        {/* ================= COLUMN 2 (MIDDLE): UPLOAD, PROCESSING & FINISH RESULTS ================= */}
+        <section
+          aria-label="Upload and Processing Workspace"
+          className="lg:col-span-5 rounded-[34px] p-5 sm:p-6 flex flex-col justify-between gap-4"
+          style={{
+            backgroundColor: '#F7F8FA',
+            border: '1px solid rgba(255, 255, 255, 0.9)',
+            boxShadow:
+              '0 24px 55px -15px rgba(15, 23, 42, 0.12), 0 4px 16px -4px rgba(15, 23, 42, 0.04)',
+          }}
+        >
+          {/* 1. Dashed Drop Zone */}
           <div
             onDragOver={(e) => {
               e.preventDefault();
@@ -308,122 +461,45 @@ export default function TestingPage() {
               handleSelectedFiles(e.dataTransfer.files);
             }}
             onClick={() => fileInputRef.current?.click()}
-            className="rounded-[26px] px-6 py-8 text-center cursor-pointer transition-all duration-200 select-none flex-1 flex flex-col items-center justify-center"
+            className="rounded-[26px] px-6 py-7 text-center cursor-pointer transition-all duration-200 select-none flex flex-col items-center justify-center"
             style={{
               backgroundColor: isDragging ? '#F0F6FF' : '#FAFBFD',
-              border: isDragging
-                ? '1.5px dashed #007AFF'
-                : '1.5px dashed #C8D0DC',
+              border: isDragging ? '1.5px dashed #007AFF' : '1.5px dashed #C8D0DC',
             }}
           >
-            <h1
-              className="text-[16px] font-semibold tracking-[-0.01em]"
-              style={{ color: '#111827' }}
-            >
-              Drop your files here
+            <h1 className="text-[16px] font-semibold tracking-[-0.01em]" style={{ color: '#111827' }}>
+              Drop your files for {selectedTool.name}
             </h1>
 
-            {/* Central Soft-Blue Glowing Circular Upload Icon */}
-            <div className="my-7 flex justify-center">
+            <div className="my-5 flex justify-center">
               <div
-                className="w-[92px] h-[92px] rounded-full flex items-center justify-center transition-transform duration-200 hover:scale-105 active:scale-95"
+                className="w-[84px] h-[84px] rounded-full flex items-center justify-center transition-transform duration-200 hover:scale-105 active:scale-95"
                 style={{
-                  background:
-                    'linear-gradient(155deg, #FFFFFF 12%, #E8F2FF 55%, #B9D8FF 100%)',
+                  background: 'linear-gradient(155deg, #FFFFFF 12%, #E8F2FF 55%, #B9D8FF 100%)',
                   border: '2px solid #FFFFFF',
                   boxShadow:
                     '0 14px 32px -4px rgba(59, 130, 246, 0.34), inset 0 2px 6px rgba(255, 255, 255, 0.9)',
                 }}
               >
-                <Upload
-                  className="w-8 h-8"
-                  style={{ color: '#2563EB' }}
-                  strokeWidth={2}
-                />
+                <Upload className="w-7 h-7" style={{ color: '#2563EB' }} strokeWidth={2} />
               </div>
             </div>
 
-            <p
-              className="text-[13px] leading-[1.45] max-w-[285px] mx-auto font-normal"
-              style={{ color: '#6B7280' }}
-            >
+            <p className="text-[13px] leading-[1.45] max-w-[310px] mx-auto" style={{ color: '#6B7280' }}>
               Supports PDF, Word, Excel, PowerPoint, and Images (JPG, PNG) up to 50 MB.
             </p>
           </div>
 
-          {/* Cancel & Upload Pill Buttons */}
-          <div className="grid grid-cols-2 gap-3.5 mt-4">
-            <button
-              type="button"
-              onClick={handleCancelAll}
-              className="h-[52px] rounded-full text-[15px] font-medium transition-colors cursor-pointer hover:bg-[#ECEEF2] active:scale-[0.99]"
-              style={{
-                backgroundColor: '#F7F8FA',
-                border: '1px solid #CFD5DE',
-                color: '#111827',
-              }}
-            >
-              Cancel
-            </button>
-
-            <button
-              type="button"
-              onClick={handleUploadClick}
-              className="h-[52px] rounded-full text-[15px] font-medium text-white flex items-center justify-center gap-1.5 transition-all cursor-pointer hover:brightness-95 active:scale-[0.99]"
-              style={{
-                backgroundColor: allCompleted ? '#10B981' : '#007AFF',
-                boxShadow: allCompleted
-                  ? '0 6px 16px -2px rgba(16, 185, 129, 0.35)'
-                  : '0 6px 16px -2px rgba(0, 122, 255, 0.35)',
-              }}
-            >
-              {allCompleted ? (
-                <>
-                  <Check className="w-4 h-4" />
-                  <span>Add More</span>
-                </>
-              ) : (
-                <span>Upload</span>
-              )}
-            </button>
-          </div>
-        </div>
-
-        {/* CARD 2: UPLOADED FILES CARD (BELOW DROP YOUR FILES CARD) */}
-        {hasFiles && (
-          <div
-            className="w-full rounded-[38px] p-5 sm:p-6 flex flex-col justify-between animate-in fade-in slide-in-from-top-3 duration-300"
-            style={{
-              backgroundColor: '#F7F8FA',
-              border: '1px solid rgba(255, 255, 255, 0.9)',
-              boxShadow:
-                '0 28px 65px -15px rgba(15, 23, 42, 0.14), 0 6px 20px -4px rgba(15, 23, 42, 0.05)',
-            }}
-          >
-            <div>
-              {/* Card Header */}
-              <div className="flex items-center justify-between mb-4 px-1">
-                <div className="flex items-center gap-2">
-                  <h2
-                    className="text-[16px] font-semibold tracking-[-0.01em]"
-                    style={{ color: '#111827' }}
-                  >
-                    Uploaded Files
-                  </h2>
-                  <span
-                    className="text-[12px] font-semibold px-2.5 py-0.5 rounded-full"
-                    style={{
-                      backgroundColor: '#E7F0FF',
-                      color: '#007AFF',
-                    }}
-                  >
-                    {uploadedFiles.length}
-                  </span>
-                </div>
-
+          {/* 2. Uploaded Files Section (if any) */}
+          {uploadedFiles.length > 0 && (
+            <div className="flex flex-col gap-2.5">
+              <div className="flex items-center justify-between px-1">
+                <span className="text-[13px] font-semibold" style={{ color: '#111827' }}>
+                  Uploaded Files ({uploadedFiles.length})
+                </span>
                 <button
                   type="button"
-                  onClick={handleCancelAll}
+                  onClick={handleClearAll}
                   className="text-[12px] font-medium hover:underline cursor-pointer"
                   style={{ color: '#6B7280' }}
                 >
@@ -431,42 +507,32 @@ export default function TestingPage() {
                 </button>
               </div>
 
-              {/* Uploaded File Progress Cards */}
-              <div className="flex flex-col gap-3 max-h-[260px] overflow-y-auto pr-0.5">
+              <div className="flex flex-col gap-2.5 max-h-[170px] overflow-y-auto pr-0.5">
                 {uploadedFiles.map((file) => (
                   <div
                     key={file.id}
-                    className="rounded-[22px] p-4 transition-all"
+                    className="rounded-[20px] p-3.5 transition-all"
                     style={{
                       backgroundColor: '#FFFFFF',
                       border: '1px solid #E6E9EF',
-                      boxShadow: '0 4px 14px -4px rgba(15, 23, 42, 0.04)',
                     }}
                   >
                     <div className="flex items-center justify-between gap-3">
-                      <div className="flex items-center gap-3.5 min-w-0">
+                      <div className="flex items-center gap-3 min-w-0">
                         <div
-                          className="w-12 h-12 rounded-[14px] flex items-center justify-center shrink-0"
+                          className="w-10 h-10 rounded-[12px] flex items-center justify-center shrink-0"
                           style={{
-                            background:
-                              'linear-gradient(145deg, #F5F8FF 0%, #E7F0FF 100%)',
+                            background: 'linear-gradient(145deg, #F5F8FF 0%, #E7F0FF 100%)',
                             border: '1px solid #E1EBFF',
                           }}
                         >
                           {renderFormatIcon(file.format)}
                         </div>
-
                         <div className="min-w-0">
-                          <div
-                            className="text-[15px] font-semibold truncate leading-tight"
-                            style={{ color: '#111827' }}
-                          >
+                          <div className="text-[14px] font-semibold truncate" style={{ color: '#111827' }}>
                             {file.name}
                           </div>
-                          <div
-                            className="text-[13px] mt-1 font-normal"
-                            style={{ color: '#6B7280' }}
-                          >
+                          <div className="text-[12px]" style={{ color: '#6B7280' }}>
                             {file.completed
                               ? `${file.format} · ${file.sizeLabel} · Ready`
                               : `${file.format} · ${file.sizeLabel} · ${file.secondsLeft} sec left`}
@@ -478,22 +544,14 @@ export default function TestingPage() {
                         type="button"
                         onClick={() => removeFile(file.id)}
                         aria-label={`Remove ${file.name}`}
-                        className="w-9 h-9 rounded-full flex items-center justify-center shrink-0 transition-colors hover:bg-[#F3F4F6] cursor-pointer"
-                        style={{
-                          backgroundColor: '#FFFFFF',
-                          border: '1px solid #E2E5EB',
-                          color: '#111827',
-                        }}
+                        className="w-8 h-8 rounded-full flex items-center justify-center shrink-0 hover:bg-[#F3F4F6] cursor-pointer"
+                        style={{ border: '1px solid #E2E5EB', color: '#111827' }}
                       >
-                        <X className="w-4 h-4" strokeWidth={2} />
+                        <X className="w-3.5 h-3.5" />
                       </button>
                     </div>
 
-                    {/* Thin Progress Bar */}
-                    <div
-                      className="w-full h-[5px] rounded-full mt-3.5 overflow-hidden"
-                      style={{ backgroundColor: '#E5E7EB' }}
-                    >
+                    <div className="w-full h-[4px] rounded-full mt-2.5 overflow-hidden" style={{ backgroundColor: '#E5E7EB' }}>
                       <div
                         className="h-full rounded-full transition-all duration-200"
                         style={{
@@ -506,274 +564,442 @@ export default function TestingPage() {
                 ))}
               </div>
             </div>
+          )}
 
-            {/* Quick Tool Actions — clicking triggers Card 3 beside it */}
-            <div className="mt-5 pt-4" style={{ borderTop: '1px solid #E5E7EB' }}>
-              <p
-                className="text-[12px] font-medium mb-3 px-1"
-                style={{ color: '#6B7280' }}
-              >
-                Choose what to do next:
-              </p>
-              <div className="grid grid-cols-2 gap-2.5">
-                {TOOL_ACTIONS.map((act) => {
-                  const Icon = act.icon;
-                  const isActive = processJob?.action === act.id;
-                  return (
-                    <button
-                      key={act.id}
-                      type="button"
-                      onClick={() => startToolProcess(act.id)}
-                      className="flex items-center justify-between px-3.5 py-2.5 rounded-[16px] transition-all group cursor-pointer"
-                      style={{
-                        backgroundColor: isActive ? '#F0F6FF' : '#FFFFFF',
-                        border: isActive ? '1.5px solid #007AFF' : '1px solid #E6E9EF',
-                      }}
-                    >
-                      <div className="flex items-center gap-2">
-                        <Icon className="w-4 h-4" style={{ color: act.color }} />
-                        <span
-                          className="text-[13px] font-medium"
-                          style={{ color: '#111827' }}
-                        >
-                          {act.label}
-                        </span>
-                      </div>
-                      <ArrowRight
-                        className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5"
-                        style={{ color: isActive ? '#007AFF' : '#9CA3AF' }}
-                      />
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          </div>
-        )}
-        </div>
-
-        {/* CARD 3: PROCESSING & RESULT CARD (APPEARS BESIDE LEFT COLUMN WHEN ACTION CLICKED) */}
-        {processJob && (
-          <div
-            className="w-full max-w-[420px] rounded-[38px] p-5 sm:p-6 flex flex-col justify-between shrink-0 animate-in fade-in slide-in-from-right-4 duration-300"
-            style={{
-              backgroundColor: '#F7F8FA',
-              border: '1px solid rgba(255, 255, 255, 0.9)',
-              boxShadow:
-                '0 28px 65px -15px rgba(15, 23, 42, 0.14), 0 6px 20px -4px rgba(15, 23, 42, 0.05)',
-            }}
-          >
-            {/* Card 3 Header */}
-            <div className="flex items-center justify-between mb-4 px-1">
-              <div className="flex items-center gap-2">
-                <h2
-                  className="text-[16px] font-semibold tracking-[-0.01em]"
-                  style={{ color: '#111827' }}
-                >
-                  {processJob.title}
-                </h2>
-                <span
-                  className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full"
-                  style={{
-                    backgroundColor:
-                      processJob.status === 'completed' ? '#ECFDF5' : '#E7F0FF',
-                    color:
-                      processJob.status === 'completed' ? '#059669' : '#007AFF',
-                  }}
-                >
-                  {processJob.status === 'completed' ? 'Done' : 'Processing'}
-                </span>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => setProcessJob(null)}
-                aria-label="Close result card"
-                className="w-8 h-8 rounded-full flex items-center justify-center transition-colors hover:bg-[#ECEEF2] cursor-pointer"
-                style={{ color: '#6B7280' }}
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            {/* Center Body: Processing State vs Result State */}
-            {processJob.status === 'processing' ? (
-              <div
-                className="rounded-[26px] px-6 py-10 text-center flex-1 flex flex-col items-center justify-center"
-                style={{
-                  backgroundColor: '#FFFFFF',
-                  border: '1px solid #E6E9EF',
-                }}
-              >
-                <div
-                  className="w-[84px] h-[84px] rounded-full flex items-center justify-center mb-5"
-                  style={{
-                    background:
-                      'linear-gradient(155deg, #FFFFFF 12%, #E8F2FF 55%, #B9D8FF 100%)',
-                    border: '2px solid #FFFFFF',
-                    boxShadow: '0 14px 32px -4px rgba(59, 130, 246, 0.3)',
-                  }}
-                >
-                  <Loader2
-                    className="w-8 h-8 animate-spin"
-                    style={{ color: '#007AFF' }}
-                  />
-                </div>
-
-                <div
-                  className="text-[15px] font-semibold"
-                  style={{ color: '#111827' }}
-                >
-                  {processJob.stepText}
-                </div>
-                <div
-                  className="text-[13px] mt-1 font-mono"
-                  style={{ color: '#007AFF' }}
-                >
-                  {processJob.progress}%
-                </div>
-
-                <div
-                  className="w-full h-[6px] rounded-full mt-5 overflow-hidden"
-                  style={{ backgroundColor: '#E5E7EB' }}
-                >
-                  <div
-                    className="h-full rounded-full transition-all duration-150"
-                    style={{
-                      width: `${processJob.progress}%`,
-                      backgroundColor: '#007AFF',
-                    }}
-                  />
-                </div>
-              </div>
-            ) : (
-              <div className="flex-1 flex flex-col justify-between gap-4">
-                <div
-                  className="rounded-[26px] p-5 flex-1 flex flex-col justify-center"
-                  style={{
-                    backgroundColor: '#FFFFFF',
-                    border: '1px solid #E6E9EF',
-                    boxShadow: '0 4px 14px -4px rgba(15, 23, 42, 0.04)',
-                  }}
-                >
-                  {/* Success Icon & Title */}
-                  <div className="flex flex-col items-center text-center mb-5">
-                    <div
-                      className="w-16 h-16 rounded-full flex items-center justify-center mb-3"
-                      style={{
-                        backgroundColor: '#ECFDF5',
-                        color: '#10B981',
-                      }}
-                    >
-                      <CheckCircle2 className="w-8 h-8" />
+          {/* 3. Processing & Finish Results Card inside Middle Column */}
+          {processJob && (
+            <div
+              className="rounded-[22px] p-4 transition-all"
+              style={{
+                backgroundColor: '#FFFFFF',
+                border: '1px solid #E6E9EF',
+                boxShadow: '0 4px 14px -4px rgba(15, 23, 42, 0.05)',
+              }}
+            >
+              {processJob.status === 'processing' ? (
+                <div className="flex flex-col gap-3">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2.5">
+                      <Loader2 className="w-5 h-5 animate-spin" style={{ color: '#007AFF' }} />
+                      <span className="text-[14px] font-semibold" style={{ color: '#111827' }}>
+                        {processJob.stepText}
+                      </span>
                     </div>
-                    <div
-                      className="text-[16px] font-semibold"
-                      style={{ color: '#111827' }}
-                    >
-                      {processJob.action === 'compress'
-                        ? 'Compression Complete!'
-                        : `${processJob.title} Complete!`}
-                    </div>
-                    <div
-                      className="text-[13px] mt-1 truncate max-w-[280px]"
-                      style={{ color: '#6B7280' }}
-                    >
-                      {processJob.outputFilename}
-                    </div>
+                    <span className="text-[13px] font-mono font-semibold" style={{ color: '#007AFF' }}>
+                      {processJob.progress}%
+                    </span>
                   </div>
-
-                  {/* Size / Result Metrics Box */}
-                  <div
-                    className="rounded-[18px] p-3.5 flex items-center justify-between"
-                    style={{
-                      backgroundColor: '#F7F8FA',
-                      border: '1px solid #E6E9EF',
-                    }}
-                  >
-                    <div>
-                      <div className="text-[11px]" style={{ color: '#6B7280' }}>
-                        Original
-                      </div>
-                      <div
-                        className="text-[14px] font-semibold"
-                        style={{ color: '#111827' }}
-                      >
-                        {processJob.originalSizeLabel}
-                      </div>
-                    </div>
-
-                    <ArrowRight className="w-4 h-4" style={{ color: '#9CA3AF' }} />
-
-                    <div>
-                      <div className="text-[11px]" style={{ color: '#6B7280' }}>
-                        Result
-                      </div>
-                      <div
-                        className="text-[14px] font-semibold"
-                        style={{ color: '#059669' }}
-                      >
-                        {processJob.resultSizeLabel}
+                  <div className="w-full h-[5px] rounded-full overflow-hidden" style={{ backgroundColor: '#E5E7EB' }}>
+                    <div
+                      className="h-full rounded-full transition-all duration-150"
+                      style={{ width: `${processJob.progress}%`, backgroundColor: '#007AFF' }}
+                    />
+                  </div>
+                </div>
+              ) : (
+                <div className="flex flex-col gap-3">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2.5">
+                      <CheckCircle2 className="w-5 h-5" style={{ color: '#10B981' }} />
+                      <div>
+                        <div className="text-[14px] font-semibold" style={{ color: '#111827' }}>
+                          {processJob.toolName} Complete!
+                        </div>
+                        <div className="text-[12px]" style={{ color: '#6B7280' }}>
+                          {processJob.outputFilename}
+                        </div>
                       </div>
                     </div>
 
                     {processJob.savingsPercent > 0 && (
                       <span
-                        className="text-[12px] font-bold px-2.5 py-1 rounded-full"
-                        style={{
-                          backgroundColor: '#ECFDF5',
-                          color: '#059669',
-                        }}
+                        className="text-[12px] font-bold px-2.5 py-0.5 rounded-full"
+                        style={{ backgroundColor: '#ECFDF5', color: '#059669' }}
                       >
                         -{processJob.savingsPercent}%
                       </span>
                     )}
                   </div>
-                </div>
 
-                {/* Download & Process Again Pill Buttons */}
-                <div className="grid grid-cols-2 gap-3">
-                  <button
-                    type="button"
-                    onClick={() => startToolProcess(processJob.action)}
-                    className="h-[52px] rounded-full text-[14px] font-medium transition-colors cursor-pointer hover:bg-[#ECEEF2]"
-                    style={{
-                      backgroundColor: '#F7F8FA',
-                      border: '1px solid #CFD5DE',
-                      color: '#111827',
-                    }}
+                  <div
+                    className="rounded-[14px] px-3.5 py-2.5 flex items-center justify-between text-[12px]"
+                    style={{ backgroundColor: '#F7F8FA', border: '1px solid #E6E9EF' }}
                   >
-                    Re-run
-                  </button>
+                    <span style={{ color: '#6B7280' }}>
+                      Original: <strong style={{ color: '#111827' }}>{processJob.originalSizeLabel}</strong>
+                    </span>
+                    <ArrowRight className="w-3.5 h-3.5" style={{ color: '#9CA3AF' }} />
+                    <span style={{ color: '#6B7280' }}>
+                      Result: <strong style={{ color: '#059669' }}>{processJob.resultSizeLabel}</strong>
+                    </span>
+                  </div>
 
-                  {processJob.downloadUrl ? (
+                  {processJob.downloadUrl && (
                     <a
                       href={processJob.downloadUrl}
                       download={processJob.outputFilename}
-                      className="h-[52px] rounded-full text-[14px] font-medium text-white flex items-center justify-center gap-2 transition-all hover:brightness-95"
+                      className="w-full h-[44px] rounded-full text-[14px] font-medium text-white flex items-center justify-center gap-2 transition-all hover:brightness-95"
                       style={{
-                        backgroundColor: '#007AFF',
-                        boxShadow: '0 6px 16px -2px rgba(0, 122, 255, 0.35)',
+                        backgroundColor: '#10B981',
+                        boxShadow: '0 6px 16px -2px rgba(16, 185, 129, 0.3)',
                       }}
                     >
                       <Download className="w-4 h-4" />
-                      <span>Download</span>
+                      <span>Download Result</span>
                     </a>
-                  ) : (
-                    <button
-                      type="button"
-                      className="h-[52px] rounded-full text-[14px] font-medium text-white flex items-center justify-center gap-2"
-                      style={{ backgroundColor: '#007AFF' }}
-                    >
-                      <Download className="w-4 h-4" />
-                      <span>Download</span>
-                    </button>
                   )}
                 </div>
-              </div>
-            )}
+              )}
+            </div>
+          )}
+
+          {/* 4. Action Buttons */}
+          <div className="grid grid-cols-2 gap-3.5 mt-auto">
+            <button
+              type="button"
+              onClick={handleClearAll}
+              className="h-[50px] rounded-full text-[14px] font-medium transition-colors cursor-pointer hover:bg-[#ECEEF2]"
+              style={{
+                backgroundColor: '#F7F8FA',
+                border: '1px solid #CFD5DE',
+                color: '#111827',
+              }}
+            >
+              Cancel
+            </button>
+
+            <button
+              type="button"
+              onClick={runSelectedTool}
+              className="h-[50px] rounded-full text-[14px] font-medium text-white flex items-center justify-center gap-2 transition-all cursor-pointer hover:brightness-95"
+              style={{
+                backgroundColor: '#007AFF',
+                boxShadow: '0 6px 16px -2px rgba(0, 122, 255, 0.35)',
+              }}
+            >
+              {uploadedFiles.length === 0 ? (
+                <>
+                  <Upload className="w-4 h-4" />
+                  <span>Select File</span>
+                </>
+              ) : (
+                <>
+                  <Play className="w-4 h-4" />
+                  <span>Run {selectedTool.name}</span>
+                </>
+              )}
+            </button>
           </div>
-        )}
+        </section>
+
+        {/* ================= COLUMN 3 (RIGHT): SELECTED TOOL INSPECTION & SETTINGS ================= */}
+        <aside
+          aria-label="Selected Tool Inspector and Settings"
+          className="lg:col-span-4 rounded-[34px] p-5 sm:p-6 flex flex-col justify-between gap-5"
+          style={{
+            backgroundColor: '#F7F8FA',
+            border: '1px solid rgba(255, 255, 255, 0.9)',
+            boxShadow:
+              '0 24px 55px -15px rgba(15, 23, 42, 0.12), 0 4px 16px -4px rgba(15, 23, 42, 0.04)',
+          }}
+        >
+          <div className="flex flex-col gap-5">
+            {/* Tool Inspector Header */}
+            <div
+              className="rounded-[22px] p-4"
+              style={{
+                backgroundColor: '#FFFFFF',
+                border: '1px solid #E6E9EF',
+              }}
+            >
+              <div className="flex items-start gap-3.5">
+                <div
+                  className="w-11 h-11 rounded-[14px] flex items-center justify-center shrink-0"
+                  style={{
+                    background: 'linear-gradient(145deg, #F5F8FF 0%, #E7F0FF 100%)',
+                    border: '1px solid #E1EBFF',
+                  }}
+                >
+                  <SelectedToolIcon className="w-5 h-5" style={{ color: selectedTool.color }} />
+                </div>
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2">
+                    <h2 className="text-[16px] font-semibold" style={{ color: '#111827' }}>
+                      {selectedTool.name}
+                    </h2>
+                    <span
+                      className="text-[11px] font-semibold px-2 py-0.5 rounded-full"
+                      style={{ backgroundColor: '#F1F5F9', color: '#475569' }}
+                    >
+                      {selectedTool.category}
+                    </span>
+                  </div>
+                  <p className="text-[12px] mt-1 leading-relaxed" style={{ color: '#6B7280' }}>
+                    {selectedTool.desc}
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {/* Tool Settings Panel */}
+            <div
+              className="rounded-[22px] p-4 flex flex-col gap-4"
+              style={{
+                backgroundColor: '#FFFFFF',
+                border: '1px solid #E6E9EF',
+              }}
+            >
+              <div className="flex items-center gap-2 text-[12px] font-semibold uppercase tracking-wider" style={{ color: '#6B7280' }}>
+                <Sliders className="w-3.5 h-3.5" style={{ color: '#007AFF' }} />
+                <span>Tool Settings</span>
+              </div>
+
+              {/* Compress Settings */}
+              {selectedTool.slug === 'compress' && (
+                <div className="flex flex-col gap-3">
+                  <div className="grid grid-cols-3 gap-2">
+                    {[
+                      { id: 'basic', label: 'Basic', sub: 'Low squeeze' },
+                      { id: 'recommended', label: 'Good', sub: 'Best balance' },
+                      { id: 'extreme', label: 'Extreme', sub: 'Max squeeze' },
+                    ].map((lvl) => (
+                      <button
+                        key={lvl.id}
+                        type="button"
+                        onClick={() => setCompressLevel(lvl.id as any)}
+                        className="p-2.5 rounded-[14px] text-center transition-all cursor-pointer"
+                        style={{
+                          backgroundColor: compressLevel === lvl.id ? '#F0F6FF' : '#F7F8FA',
+                          border:
+                            compressLevel === lvl.id ? '1.5px solid #007AFF' : '1px solid #E6E9EF',
+                        }}
+                      >
+                        <div className="text-[12px] font-semibold" style={{ color: '#111827' }}>
+                          {lvl.label}
+                        </div>
+                        <div className="text-[10px]" style={{ color: '#6B7280' }}>
+                          {lvl.sub}
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+
+                  <label className="flex items-center justify-between text-[13px] pt-1 cursor-pointer" style={{ color: '#111827' }}>
+                    <span>Linearize for fast web view</span>
+                    <input
+                      type="checkbox"
+                      checked={linearizePdf}
+                      onChange={(e) => setLinearizePdf(e.target.checked)}
+                      className="w-4 h-4 accent-[#007AFF]"
+                    />
+                  </label>
+                </div>
+              )}
+
+              {/* Split / Delete / Extract Pages Settings */}
+              {['split', 'delete-pages', 'extract-pages'].includes(selectedTool.slug) && (
+                <div className="flex flex-col gap-2">
+                  <label className="text-[12px] font-medium" style={{ color: '#374151' }}>
+                    {selectedTool.slug === 'delete-pages' ? 'Pages to Remove' : 'Page Ranges'}
+                  </label>
+                  <input
+                    type="text"
+                    value={pageRange}
+                    onChange={(e) => setPageRange(e.target.value)}
+                    placeholder="e.g. 1-3, 5, 8-10"
+                    className="w-full px-3.5 py-2.5 rounded-[14px] text-[13px] focus:outline-none"
+                    style={{
+                      backgroundColor: '#F7F8FA',
+                      border: '1px solid #E2E5EB',
+                      color: '#111827',
+                    }}
+                  />
+                </div>
+              )}
+
+              {/* Protect / Unlock Settings */}
+              {['protect', 'unlock'].includes(selectedTool.slug) && (
+                <div className="flex flex-col gap-3">
+                  <div>
+                    <label className="text-[12px] font-medium block mb-1.5" style={{ color: '#374151' }}>
+                      {selectedTool.slug === 'protect' ? 'Set 256-bit AES Password' : 'Current Password'}
+                    </label>
+                    <input
+                      type="password"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      placeholder="Enter password..."
+                      className="w-full px-3.5 py-2.5 rounded-[14px] text-[13px] focus:outline-none"
+                      style={{
+                        backgroundColor: '#F7F8FA',
+                        border: '1px solid #E2E5EB',
+                        color: '#111827',
+                      }}
+                    />
+                  </div>
+                  {selectedTool.slug === 'protect' && (
+                    <label className="flex items-center justify-between text-[13px] cursor-pointer" style={{ color: '#111827' }}>
+                      <span>Allow high-resolution printing</span>
+                      <input
+                        type="checkbox"
+                        checked={allowPrinting}
+                        onChange={(e) => setAllowPrinting(e.target.checked)}
+                        className="w-4 h-4 accent-[#007AFF]"
+                      />
+                    </label>
+                  )}
+                </div>
+              )}
+
+              {/* Rotate Settings */}
+              {selectedTool.slug === 'rotate' && (
+                <div className="grid grid-cols-3 gap-2">
+                  {[
+                    { deg: 90, label: '90° Right' },
+                    { deg: 180, label: '180° Flip' },
+                    { deg: 270, label: '90° Left' },
+                  ].map((opt) => (
+                    <button
+                      key={opt.deg}
+                      type="button"
+                      onClick={() => setRotationAngle(opt.deg as 90 | 180 | 270)}
+                      className="p-2.5 rounded-[14px] text-[12px] font-semibold transition-all cursor-pointer"
+                      style={{
+                        backgroundColor: rotationAngle === opt.deg ? '#F0F6FF' : '#F7F8FA',
+                        border:
+                          rotationAngle === opt.deg ? '1.5px solid #007AFF' : '1px solid #E6E9EF',
+                        color: '#111827',
+                      }}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              {/* Watermark Settings */}
+              {selectedTool.slug === 'watermark' && (
+                <div className="flex flex-col gap-3">
+                  <input
+                    type="text"
+                    value={watermarkText}
+                    onChange={(e) => setWatermarkText(e.target.value)}
+                    placeholder="Watermark text..."
+                    className="w-full px-3.5 py-2.5 rounded-[14px] text-[13px] focus:outline-none"
+                    style={{
+                      backgroundColor: '#F7F8FA',
+                      border: '1px solid #E2E5EB',
+                      color: '#111827',
+                    }}
+                  />
+                  <div>
+                    <div className="flex justify-between text-[12px] mb-1" style={{ color: '#6B7280' }}>
+                      <span>Opacity</span>
+                      <span>{watermarkOpacity}%</span>
+                    </div>
+                    <input
+                      type="range"
+                      min={10}
+                      max={100}
+                      value={watermarkOpacity}
+                      onChange={(e) => setWatermarkOpacity(Number(e.target.value))}
+                      className="w-full accent-[#007AFF]"
+                    />
+                  </div>
+                </div>
+              )}
+
+              {/* OCR Settings */}
+              {selectedTool.slug === 'ocr' && (
+                <div className="flex flex-col gap-2">
+                  <label className="text-[12px] font-medium" style={{ color: '#374151' }}>
+                    Document Language
+                  </label>
+                  <select
+                    value={ocrLanguage}
+                    onChange={(e) => setOcrLanguage(e.target.value)}
+                    className="w-full px-3.5 py-2.5 rounded-[14px] text-[13px] focus:outline-none"
+                    style={{
+                      backgroundColor: '#F7F8FA',
+                      border: '1px solid #E2E5EB',
+                      color: '#111827',
+                    }}
+                  >
+                    <option value="English">English (eng)</option>
+                    <option value="Spanish">Spanish (spa)</option>
+                    <option value="French">French (fra)</option>
+                    <option value="German">German (deu)</option>
+                    <option value="Hindi">Hindi (hin)</option>
+                  </select>
+                </div>
+              )}
+
+              {/* General / Conversion Output Page Size */}
+              {![
+                'compress',
+                'split',
+                'delete-pages',
+                'extract-pages',
+                'protect',
+                'unlock',
+                'rotate',
+                'watermark',
+                'ocr',
+              ].includes(selectedTool.slug) && (
+                <div className="flex flex-col gap-2">
+                  <label className="text-[12px] font-medium" style={{ color: '#374151' }}>
+                    Output Page Dimensions
+                  </label>
+                  <div className="grid grid-cols-3 gap-2">
+                    {(['Auto', 'A4', 'Letter'] as const).map((sz) => (
+                      <button
+                        key={sz}
+                        type="button"
+                        onClick={() => setPageSize(sz)}
+                        className="py-2 rounded-[14px] text-[12px] font-semibold transition-all cursor-pointer"
+                        style={{
+                          backgroundColor: pageSize === sz ? '#F0F6FF' : '#F7F8FA',
+                          border: pageSize === sz ? '1.5px solid #007AFF' : '1px solid #E6E9EF',
+                          color: '#111827',
+                        }}
+                      >
+                        {sz}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Inspector Footer: Engine & Security Specs */}
+          <div
+            className="rounded-[22px] p-4 flex flex-col gap-2.5"
+            style={{
+              backgroundColor: '#FFFFFF',
+              border: '1px solid #E6E9EF',
+            }}
+          >
+            <div className="flex items-center justify-between text-[12px]">
+              <span className="flex items-center gap-1.5" style={{ color: '#6B7280' }}>
+                <Cpu className="w-3.5 h-3.5" style={{ color: '#007AFF' }} />
+                Engine
+              </span>
+              <span className="font-semibold" style={{ color: '#111827' }}>
+                {selectedTool.engine}
+              </span>
+            </div>
+            <div className="flex items-center justify-between text-[12px]">
+              <span className="flex items-center gap-1.5" style={{ color: '#6B7280' }}>
+                <ShieldCheck className="w-3.5 h-3.5" style={{ color: '#10B981' }} />
+                Privacy
+              </span>
+              <span className="font-semibold" style={{ color: '#111827' }}>
+                256-bit AES · 2h Auto-Shred
+              </span>
+            </div>
+          </div>
+        </aside>
       </div>
     </div>
   );
