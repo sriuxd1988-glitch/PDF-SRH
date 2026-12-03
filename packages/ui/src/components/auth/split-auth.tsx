@@ -1,22 +1,43 @@
-import React from 'react';
+'use client';
+
+import React, { useState } from 'react';
 import { Button } from '../button';
+
+export interface DemoRole {
+  id: string;
+  label: string;
+  badge?: string;
+  email: string;
+  password: string;
+}
 
 export interface SplitAuthProps {
   mode?: 'login' | 'signup';
   siteName?: string;
+  demoRoles?: DemoRole[];
   onGoogleSignIn?: () => void;
-  onSubmitEmail?: (email: string, password: string) => void;
+  onSubmitEmail?: (email: string, password: string, roleId?: string | null) => void;
   onToggleMode?: () => void;
 }
 
 export function SplitAuth({
   mode = 'login',
   siteName = 'SimplifyPDF',
+  demoRoles,
   onGoogleSignIn,
   onSubmitEmail,
   onToggleMode,
 }: SplitAuthProps) {
   const isLogin = mode === 'login';
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [selectedRoleId, setSelectedRoleId] = useState<string | null>(null);
+
+  const handleSelectRole = (role: DemoRole) => {
+    setSelectedRoleId(role.id);
+    setEmail(role.email);
+    setPassword(role.password);
+  };
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-[1.05fr_1fr] min-h-screen bg-[#FAF9F7] dark:bg-[#0B0B10] text-[#20202A] dark:text-[#EEEEF3]">
@@ -90,11 +111,55 @@ export function SplitAuth({
             <div className="flex-1 h-px bg-[#E4E4EA] dark:bg-[#2A2A33]" />
           </div>
 
+          {/* Quick Role Auto-Fill Selector */}
+          {isLogin && demoRoles && demoRoles.length > 0 && (
+            <div className="p-3.5 rounded-2xl border border-[#E4E4EA] dark:border-[#2A2A33] bg-white dark:bg-[#141419] space-y-2.5 shadow-xs">
+              <div className="flex items-center justify-between">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-[#686873] dark:text-[#AAAAB7]">
+                  Quick Demo Login (Click to Auto-Fill)
+                </span>
+                {selectedRoleId && (
+                  <span className="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
+                    ✓ Credentials filled
+                  </span>
+                )}
+              </div>
+              <div className="grid grid-cols-3 gap-2">
+                {demoRoles.map((role) => {
+                  const isActive = selectedRoleId === role.id;
+                  return (
+                    <button
+                      key={role.id}
+                      type="button"
+                      onClick={() => handleSelectRole(role)}
+                      className={`px-3 py-2.5 rounded-xl border text-left transition-all cursor-pointer ${
+                        isActive
+                          ? 'border-[#864FFE] bg-[#F4F0FF] dark:bg-[#221A38] ring-2 ring-[#864FFE]/20'
+                          : 'border-[#E4E4EA] dark:border-[#2A2A33] bg-[#FAF9F7] dark:bg-[#1B1B22] hover:border-[#864FFE]/60'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-1">
+                        <span className="text-xs font-bold text-[#20202A] dark:text-white truncate">
+                          {role.label}
+                        </span>
+                      </div>
+                      {role.badge && (
+                        <span className="inline-block mt-1 text-[10px] font-semibold px-1.5 py-0.5 rounded bg-[#864FFE]/10 text-[#864FFE] dark:text-purple-300">
+                          {role.badge}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
           {/* Form fields */}
           <form
             onSubmit={(e) => {
               e.preventDefault();
-              if (onSubmitEmail) onSubmitEmail('user@example.com', 'password');
+              if (onSubmitEmail) onSubmitEmail(email, password, selectedRoleId);
             }}
             className="space-y-4"
           >
@@ -105,6 +170,11 @@ export function SplitAuth({
               <input
                 type="email"
                 required
+                value={email}
+                onChange={(e) => {
+                  setEmail(e.target.value);
+                  setSelectedRoleId(null);
+                }}
                 placeholder="name@company.com"
                 className="w-full px-4 py-3 rounded-xl border border-[#E4E4EA] dark:border-[#2A2A33] bg-[#F7F7F9] dark:bg-[#202028] text-sm focus:outline-none focus:ring-2 focus:ring-[#864FFE]"
               />
@@ -117,6 +187,11 @@ export function SplitAuth({
               <input
                 type="password"
                 required
+                value={password}
+                onChange={(e) => {
+                  setPassword(e.target.value);
+                  setSelectedRoleId(null);
+                }}
                 placeholder="••••••••••••"
                 className="w-full px-4 py-3 rounded-xl border border-[#E4E4EA] dark:border-[#2A2A33] bg-[#F7F7F9] dark:bg-[#202028] text-sm focus:outline-none focus:ring-2 focus:ring-[#864FFE]"
               />
