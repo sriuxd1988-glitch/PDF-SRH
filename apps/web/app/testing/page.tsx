@@ -312,7 +312,7 @@ export default function TestingPage() {
 
   return (
     <div
-      className="min-h-screen w-full flex items-center justify-center p-4 sm:p-6 lg:p-8"
+      className="flex-1 w-full flex justify-center items-start px-4 sm:px-6 lg:px-8 py-[50px]"
       style={{
         backgroundColor: '#ECEEF2',
         fontFamily:
