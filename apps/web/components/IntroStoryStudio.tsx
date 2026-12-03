@@ -373,9 +373,9 @@ export function IntroStoryStudio() {
         </div>
 
         {/* MAIN BODY: LEFT TREE SIDEBAR + RIGHT ISOMETRIC PIPELINE CANVAS */}
-        <div className="flex-1 grid grid-cols-1 lg:grid-cols-[260px_1fr]">
+        <div className="flex-1 grid grid-cols-1 lg:grid-cols-[270px_1fr] lg:min-h-[680px]">
           {/* LEFT ENTERPRISE TREE SIDEBAR */}
-          <aside className="border-b lg:border-b-0 lg:border-r border-[#EEF2F6] bg-[#FAFBFD] p-4 flex flex-col gap-4">
+          <aside className="border-b lg:border-b-0 lg:border-r border-[#EEF2F6] bg-[#FAFBFD] p-5 flex flex-col gap-5">
             <div className="relative">
               <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-[#94A3B8]" />
               <input
@@ -387,7 +387,7 @@ export function IntroStoryStudio() {
               />
             </div>
 
-            <div className="flex flex-col gap-4 max-h-[460px] overflow-y-auto pr-1">
+            <div className="flex flex-col gap-5 max-h-[640px] overflow-y-auto pr-1">
               {Object.entries(groupedTools).map(([groupName, tools]) => (
                 <div key={groupName}>
                   <div className="text-[10px] font-bold uppercase tracking-wider text-[#94A3B8] px-2 mb-1.5">
@@ -430,7 +430,7 @@ export function IntroStoryStudio() {
           </aside>
 
           {/* RIGHT 3D ISOMETRIC PIPELINE STAGE */}
-          <div className="p-6 sm:p-8 flex flex-col justify-between bg-white relative">
+          <div className="p-6 sm:p-10 flex flex-col justify-between bg-white relative">
             {/* Pipeline Header */}
             <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
               <div>
@@ -455,11 +455,11 @@ export function IntroStoryStudio() {
             </div>
 
             {/* 4-STATION ISOMETRIC TRAJECTORY */}
-            <div className="relative py-4">
+            <div className="relative py-10">
               {/* Animated SVG Pipeline Connector Line (Desktop) */}
               <svg
                 viewBox="0 0 1000 40"
-                className="hidden lg:block absolute top-[54px] left-[10%] w-[80%] h-10 pointer-events-none z-0"
+                className="hidden lg:block absolute top-[78px] left-[10%] w-[80%] h-10 pointer-events-none z-0"
                 preserveAspectRatio="none"
               >
                 <line x1="0" y1="20" x2="1000" y2="20" stroke="#E2E8F0" strokeWidth="3" />
@@ -509,7 +509,7 @@ export function IntroStoryStudio() {
                       </span>
                     </div>
                     <div className="text-[13px] font-bold text-[#1E293B] mt-0.5">
-                      File Ingestion
+                      File Select
                     </div>
                     <p className="text-[11px] text-[#64748B] mt-1 truncate">
                       {file ? `${file.name} (${file.sizeLabel})` : 'Drop PDF, Word, Excel or JPG'}
@@ -525,7 +525,7 @@ export function IntroStoryStudio() {
                       }}
                     >
                       <Upload className="w-3.5 h-3.5" />
-                      <span>{file ? 'Swap File' : 'Drop or Browse'}</span>
+                      <span>{file ? 'Upload File' : 'Drop or Browse'}</span>
                     </button>
                   </div>
                 </div>
@@ -717,7 +717,7 @@ export function IntroStoryStudio() {
                       )}
                     </div>
                     <div className="text-[13px] font-bold text-[#1E293B] mt-0.5">
-                      Signed Output
+                      Task Completed
                     </div>
                     <p className="text-[11px] text-[#64748B] mt-1 truncate">
                       {stage === 4 && file
