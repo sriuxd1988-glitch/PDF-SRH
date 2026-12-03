@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useState, useRef, useEffect } from 'react';
-import Link from 'next/link';
 import {
   Upload,
   X,
@@ -20,17 +19,50 @@ import {
   Combine,
   Scissors,
   Lock,
+  Download,
+  Loader2,
+  CheckCircle2,
 } from 'lucide-react';
 
 interface UploadItem {
   id: string;
   name: string;
   format: string;
+  sizeBytes: number;
   sizeLabel: string;
   progress: number;
   secondsLeft: number;
   completed: boolean;
+  rawFile: File;
 }
+
+type ToolActionId = 'compress' | 'merge' | 'split' | 'protect';
+
+interface ProcessJob {
+  action: ToolActionId;
+  title: string;
+  status: 'processing' | 'completed';
+  progress: number;
+  stepText: string;
+  outputFilename: string;
+  downloadUrl: string | null;
+  originalSizeLabel: string;
+  resultSizeLabel: string;
+  savingsPercent: number;
+}
+
+const TOOL_ACTIONS: {
+  id: ToolActionId;
+  label: string;
+  title: string;
+  icon: React.ComponentType<{ className?: string; style?: React.CSSProperties }>;
+  color: string;
+}[] = [
+  { id: 'compress', label: 'Compress', title: 'Compress PDF', icon: Minimize2, color: '#10B981' },
+  { id: 'merge', label: 'Merge PDF', title: 'Merge PDF', icon: Combine, color: '#EA580C' },
+  { id: 'split', label: 'Split PDF', title: 'Split PDF', icon: Scissors, color: '#7C3AED' },
+  { id: 'protect', label: 'Protect', title: 'Protect PDF', icon: Lock, color: '#007AFF' },
+];
 
 export default function TestingPage() {
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -38,8 +70,9 @@ export default function TestingPage() {
   const [activeTab, setActiveTab] = useState<'home' | 'files' | 'alerts' | 'account'>('files');
   const [uploadedFiles, setUploadedFiles] = useState<UploadItem[]>([]);
   const [isUploading, setIsUploading] = useState(false);
+  const [processJob, setProcessJob] = useState<ProcessJob | null>(null);
 
-  // Animate any active (incomplete) files when uploading
+  // Animate upload progress for Card 2
   useEffect(() => {
     if (!isUploading) return;
 
@@ -48,8 +81,8 @@ export default function TestingPage() {
         let anyRemaining = false;
         const next = prev.map((item) => {
           if (item.completed) return item;
-          const nextProgress = Math.min(100, item.progress + 9);
-          const remaining = Math.max(0, Math.ceil(((100 - nextProgress) / 100) * 5));
+          const nextProgress = Math.min(100, item.progress + 12);
+          const remaining = Math.max(0, Math.ceil(((100 - nextProgress) / 100) * 4));
           if (nextProgress < 100) {
             anyRemaining = true;
             return { ...item, progress: nextProgress, secondsLeft: remaining };
@@ -62,15 +95,63 @@ export default function TestingPage() {
         }
         return next;
       });
-    }, 180);
+    }, 160);
 
     return () => clearInterval(timer);
   }, [isUploading]);
 
+  // Animate processing progress for Card 3
+  useEffect(() => {
+    if (!processJob || processJob.status !== 'processing') return;
+
+    const timer = setInterval(() => {
+      setProcessJob((prev) => {
+        if (!prev || prev.status !== 'processing') return prev;
+        const nextProgress = Math.min(100, prev.progress + 8);
+
+        let stepText = 'Initializing engine...';
+        if (nextProgress >= 20 && nextProgress < 55) {
+          stepText =
+            prev.action === 'compress'
+              ? 'Optimizing streams & image DPI...'
+              : prev.action === 'merge'
+                ? 'Combining document catalogs...'
+                : prev.action === 'split'
+                  ? 'Extracting page trees...'
+                  : 'Applying 256-bit AES encryption...';
+        } else if (nextProgress >= 55 && nextProgress < 95) {
+          stepText = 'Finalizing output document...';
+        }
+
+        if (nextProgress >= 100) {
+          const firstFile = uploadedFiles[0];
+          const url = firstFile ? URL.createObjectURL(firstFile.rawFile) : null;
+          return {
+            ...prev,
+            status: 'completed',
+            progress: 100,
+            stepText: 'Completed successfully',
+            downloadUrl: url,
+          };
+        }
+
+        return {
+          ...prev,
+          progress: nextProgress,
+          stepText,
+        };
+      });
+    }, 140);
+
+    return () => clearInterval(timer);
+  }, [processJob, uploadedFiles]);
+
   const formatFileSize = (bytes: number) => {
-    if (bytes === 0) return '0 MB';
-    const mb = bytes / (1024 * 1024);
-    if (mb < 1) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+    if (bytes === 0) return '0 B';
+    if (bytes < 1024) return `${bytes} B`;
+    const kb = bytes / 1024;
+    if (kb < 1024) return `${Math.max(1, Math.round(kb))} KB`;
+    const mb = kb / 1024;
     return `${mb.toFixed(1).replace(/\.0$/, '')} MB`;
   };
 
@@ -83,10 +164,12 @@ export default function TestingPage() {
         id: `${Date.now()}-${idx}-${Math.random().toString(36).slice(2, 7)}`,
         name: cleanName,
         format: ext,
+        sizeBytes: file.size,
         sizeLabel: formatFileSize(file.size),
-        progress: 18,
-        secondsLeft: 4,
+        progress: 20,
+        secondsLeft: 3,
         completed: false,
+        rawFile: file,
       };
     });
 
@@ -97,7 +180,10 @@ export default function TestingPage() {
   const removeFile = (id: string) => {
     setUploadedFiles((prev) => {
       const next = prev.filter((f) => f.id !== id);
-      if (next.every((f) => f.completed)) {
+      if (next.length === 0) {
+        setIsUploading(false);
+        setProcessJob(null);
+      } else if (next.every((f) => f.completed)) {
         setIsUploading(false);
       }
       return next;
@@ -107,6 +193,7 @@ export default function TestingPage() {
   const handleCancelAll = () => {
     setIsUploading(false);
     setUploadedFiles([]);
+    setProcessJob(null);
   };
 
   const handleUploadClick = () => {
@@ -120,6 +207,40 @@ export default function TestingPage() {
     } else {
       fileInputRef.current?.click();
     }
+  };
+
+  const startToolProcess = (actionId: ToolActionId) => {
+    if (uploadedFiles.length === 0) return;
+    const tool = TOOL_ACTIONS.find((t) => t.id === actionId)!;
+    const totalBytes = uploadedFiles.reduce((acc, f) => acc + f.sizeBytes, 0);
+    const firstFile = uploadedFiles[0];
+    const baseName = firstFile.name;
+
+    const prefix =
+      actionId === 'compress'
+        ? 'compressed'
+        : actionId === 'merge'
+          ? 'merged'
+          : actionId === 'split'
+            ? 'split'
+            : 'protected';
+
+    const savingsPercent = actionId === 'compress' ? 65 : 0;
+    const resultBytes =
+      actionId === 'compress' ? Math.max(1, Math.round(totalBytes * 0.35)) : totalBytes;
+
+    setProcessJob({
+      action: actionId,
+      title: tool.title,
+      status: 'processing',
+      progress: 12,
+      stepText: 'Preparing secure worker...',
+      outputFilename: `${prefix}_${baseName}.${firstFile.format.toLowerCase()}`,
+      downloadUrl: null,
+      originalSizeLabel: formatFileSize(totalBytes),
+      resultSizeLabel: formatFileSize(resultBytes),
+      savingsPercent,
+    });
   };
 
   const renderFormatIcon = (format: string) => {
@@ -138,6 +259,7 @@ export default function TestingPage() {
 
   const hasFiles = uploadedFiles.length > 0;
   const allCompleted = hasFiles && uploadedFiles.every((f) => f.completed);
+  const hasProcessCard = Boolean(processJob);
 
   return (
     <div
@@ -161,15 +283,19 @@ export default function TestingPage() {
         }}
       />
 
-      {/* Responsive Container: Single centered card initially, 2 cards side-by-side when a file is uploaded */}
+      {/* Responsive Multi-Card Container: 1 card -> 2 cards -> 3 cards */}
       <div
-        className={`w-full flex flex-col lg:flex-row items-center lg:items-stretch justify-center gap-6 transition-all duration-300 ${
-          hasFiles ? 'max-w-[900px]' : 'max-w-[430px]'
+        className={`w-full flex flex-col xl:flex-row items-center xl:items-stretch justify-center gap-6 transition-all duration-300 ${
+          hasProcessCard
+            ? 'max-w-[1340px]'
+            : hasFiles
+              ? 'max-w-[900px]'
+              : 'max-w-[430px]'
         }`}
       >
         {/* CARD 1: DROP YOUR FILES CARD */}
         <div
-          className="w-full max-w-[430px] rounded-[38px] p-5 sm:p-6 flex flex-col justify-between transition-all shrink-0"
+          className="w-full max-w-[420px] rounded-[38px] p-5 sm:p-6 flex flex-col justify-between transition-all shrink-0"
           style={{
             backgroundColor: '#F7F8FA',
             border: '1px solid rgba(255, 255, 255, 0.9)',
@@ -387,10 +513,10 @@ export default function TestingPage() {
           </nav>
         </div>
 
-        {/* CARD 2 (BESIDE CARD): APPEARS WHEN FILES ARE UPLOADED */}
+        {/* CARD 2: UPLOADED FILES CARD */}
         {hasFiles && (
           <div
-            className="w-full max-w-[430px] rounded-[38px] p-5 sm:p-6 flex flex-col justify-between animate-in fade-in slide-in-from-right-4 duration-300"
+            className="w-full max-w-[420px] rounded-[38px] p-5 sm:p-6 flex flex-col justify-between shrink-0 animate-in fade-in slide-in-from-right-4 duration-300"
             style={{
               backgroundColor: '#F7F8FA',
               border: '1px solid rgba(255, 255, 255, 0.9)',
@@ -505,7 +631,7 @@ export default function TestingPage() {
               </div>
             </div>
 
-            {/* Quick Tool Actions once files are ready */}
+            {/* Quick Tool Actions — clicking triggers Card 3 beside it */}
             <div className="mt-5 pt-4" style={{ borderTop: '1px solid #E5E7EB' }}>
               <p
                 className="text-[12px] font-medium mb-3 px-1"
@@ -514,18 +640,19 @@ export default function TestingPage() {
                 Choose what to do next:
               </p>
               <div className="grid grid-cols-2 gap-2.5">
-                {[
-                  { slug: 'compress', label: 'Compress', icon: Minimize2, color: '#10B981' },
-                  { slug: 'merge', label: 'Merge PDF', icon: Combine, color: '#EA580C' },
-                  { slug: 'split', label: 'Split PDF', icon: Scissors, color: '#7C3AED' },
-                  { slug: 'protect', label: 'Protect', icon: Lock, color: '#007AFF' },
-                ].map((act) => {
+                {TOOL_ACTIONS.map((act) => {
                   const Icon = act.icon;
+                  const isActive = processJob?.action === act.id;
                   return (
-                    <Link
-                      key={act.slug}
-                      href={`/tools/${act.slug}`}
-                      className="flex items-center justify-between px-3.5 py-2.5 rounded-[16px] bg-white border border-[#E6E9EF] hover:border-[#007AFF] transition-all group"
+                    <button
+                      key={act.id}
+                      type="button"
+                      onClick={() => startToolProcess(act.id)}
+                      className="flex items-center justify-between px-3.5 py-2.5 rounded-[16px] transition-all group cursor-pointer"
+                      style={{
+                        backgroundColor: isActive ? '#F0F6FF' : '#FFFFFF',
+                        border: isActive ? '1.5px solid #007AFF' : '1px solid #E6E9EF',
+                      }}
                     >
                       <div className="flex items-center gap-2">
                         <Icon className="w-4 h-4" style={{ color: act.color }} />
@@ -538,13 +665,236 @@ export default function TestingPage() {
                       </div>
                       <ArrowRight
                         className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5"
-                        style={{ color: '#9CA3AF' }}
+                        style={{ color: isActive ? '#007AFF' : '#9CA3AF' }}
                       />
-                    </Link>
+                    </button>
                   );
                 })}
               </div>
             </div>
+          </div>
+        )}
+
+        {/* CARD 3: PROCESSING & RESULT CARD (APPEARS BESIDE CARD 2 WHEN ACTION CLICKED) */}
+        {processJob && (
+          <div
+            className="w-full max-w-[420px] rounded-[38px] p-5 sm:p-6 flex flex-col justify-between shrink-0 animate-in fade-in slide-in-from-right-4 duration-300"
+            style={{
+              backgroundColor: '#F7F8FA',
+              border: '1px solid rgba(255, 255, 255, 0.9)',
+              boxShadow:
+                '0 28px 65px -15px rgba(15, 23, 42, 0.14), 0 6px 20px -4px rgba(15, 23, 42, 0.05)',
+            }}
+          >
+            {/* Card 3 Header */}
+            <div className="flex items-center justify-between mb-4 px-1">
+              <div className="flex items-center gap-2">
+                <h2
+                  className="text-[16px] font-semibold tracking-[-0.01em]"
+                  style={{ color: '#111827' }}
+                >
+                  {processJob.title}
+                </h2>
+                <span
+                  className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full"
+                  style={{
+                    backgroundColor:
+                      processJob.status === 'completed' ? '#ECFDF5' : '#E7F0FF',
+                    color:
+                      processJob.status === 'completed' ? '#059669' : '#007AFF',
+                  }}
+                >
+                  {processJob.status === 'completed' ? 'Done' : 'Processing'}
+                </span>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setProcessJob(null)}
+                aria-label="Close result card"
+                className="w-8 h-8 rounded-full flex items-center justify-center transition-colors hover:bg-[#ECEEF2] cursor-pointer"
+                style={{ color: '#6B7280' }}
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* Center Body: Processing State vs Result State */}
+            {processJob.status === 'processing' ? (
+              <div
+                className="rounded-[26px] px-6 py-10 text-center flex-1 flex flex-col items-center justify-center"
+                style={{
+                  backgroundColor: '#FFFFFF',
+                  border: '1px solid #E6E9EF',
+                }}
+              >
+                <div
+                  className="w-[84px] h-[84px] rounded-full flex items-center justify-center mb-5"
+                  style={{
+                    background:
+                      'linear-gradient(155deg, #FFFFFF 12%, #E8F2FF 55%, #B9D8FF 100%)',
+                    border: '2px solid #FFFFFF',
+                    boxShadow: '0 14px 32px -4px rgba(59, 130, 246, 0.3)',
+                  }}
+                >
+                  <Loader2
+                    className="w-8 h-8 animate-spin"
+                    style={{ color: '#007AFF' }}
+                  />
+                </div>
+
+                <div
+                  className="text-[15px] font-semibold"
+                  style={{ color: '#111827' }}
+                >
+                  {processJob.stepText}
+                </div>
+                <div
+                  className="text-[13px] mt-1 font-mono"
+                  style={{ color: '#007AFF' }}
+                >
+                  {processJob.progress}%
+                </div>
+
+                <div
+                  className="w-full h-[6px] rounded-full mt-5 overflow-hidden"
+                  style={{ backgroundColor: '#E5E7EB' }}
+                >
+                  <div
+                    className="h-full rounded-full transition-all duration-150"
+                    style={{
+                      width: `${processJob.progress}%`,
+                      backgroundColor: '#007AFF',
+                    }}
+                  />
+                </div>
+              </div>
+            ) : (
+              <div className="flex-1 flex flex-col justify-between gap-4">
+                <div
+                  className="rounded-[26px] p-5 flex-1 flex flex-col justify-center"
+                  style={{
+                    backgroundColor: '#FFFFFF',
+                    border: '1px solid #E6E9EF',
+                    boxShadow: '0 4px 14px -4px rgba(15, 23, 42, 0.04)',
+                  }}
+                >
+                  {/* Success Icon & Title */}
+                  <div className="flex flex-col items-center text-center mb-5">
+                    <div
+                      className="w-16 h-16 rounded-full flex items-center justify-center mb-3"
+                      style={{
+                        backgroundColor: '#ECFDF5',
+                        color: '#10B981',
+                      }}
+                    >
+                      <CheckCircle2 className="w-8 h-8" />
+                    </div>
+                    <div
+                      className="text-[16px] font-semibold"
+                      style={{ color: '#111827' }}
+                    >
+                      {processJob.action === 'compress'
+                        ? 'Compression Complete!'
+                        : `${processJob.title} Complete!`}
+                    </div>
+                    <div
+                      className="text-[13px] mt-1 truncate max-w-[280px]"
+                      style={{ color: '#6B7280' }}
+                    >
+                      {processJob.outputFilename}
+                    </div>
+                  </div>
+
+                  {/* Size / Result Metrics Box */}
+                  <div
+                    className="rounded-[18px] p-3.5 flex items-center justify-between"
+                    style={{
+                      backgroundColor: '#F7F8FA',
+                      border: '1px solid #E6E9EF',
+                    }}
+                  >
+                    <div>
+                      <div className="text-[11px]" style={{ color: '#6B7280' }}>
+                        Original
+                      </div>
+                      <div
+                        className="text-[14px] font-semibold"
+                        style={{ color: '#111827' }}
+                      >
+                        {processJob.originalSizeLabel}
+                      </div>
+                    </div>
+
+                    <ArrowRight className="w-4 h-4" style={{ color: '#9CA3AF' }} />
+
+                    <div>
+                      <div className="text-[11px]" style={{ color: '#6B7280' }}>
+                        Result
+                      </div>
+                      <div
+                        className="text-[14px] font-semibold"
+                        style={{ color: '#059669' }}
+                      >
+                        {processJob.resultSizeLabel}
+                      </div>
+                    </div>
+
+                    {processJob.savingsPercent > 0 && (
+                      <span
+                        className="text-[12px] font-bold px-2.5 py-1 rounded-full"
+                        style={{
+                          backgroundColor: '#ECFDF5',
+                          color: '#059669',
+                        }}
+                      >
+                        -{processJob.savingsPercent}%
+                      </span>
+                    )}
+                  </div>
+                </div>
+
+                {/* Download & Process Again Pill Buttons */}
+                <div className="grid grid-cols-2 gap-3">
+                  <button
+                    type="button"
+                    onClick={() => startToolProcess(processJob.action)}
+                    className="h-[52px] rounded-full text-[14px] font-medium transition-colors cursor-pointer hover:bg-[#ECEEF2]"
+                    style={{
+                      backgroundColor: '#F7F8FA',
+                      border: '1px solid #CFD5DE',
+                      color: '#111827',
+                    }}
+                  >
+                    Re-run
+                  </button>
+
+                  {processJob.downloadUrl ? (
+                    <a
+                      href={processJob.downloadUrl}
+                      download={processJob.outputFilename}
+                      className="h-[52px] rounded-full text-[14px] font-medium text-white flex items-center justify-center gap-2 transition-all hover:brightness-95"
+                      style={{
+                        backgroundColor: '#007AFF',
+                        boxShadow: '0 6px 16px -2px rgba(0, 122, 255, 0.35)',
+                      }}
+                    >
+                      <Download className="w-4 h-4" />
+                      <span>Download</span>
+                    </a>
+                  ) : (
+                    <button
+                      type="button"
+                      className="h-[52px] rounded-full text-[14px] font-medium text-white flex items-center justify-center gap-2"
+                      style={{ backgroundColor: '#007AFF' }}
+                    >
+                      <Download className="w-4 h-4" />
+                      <span>Download</span>
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
           </div>
         )}
       </div>
