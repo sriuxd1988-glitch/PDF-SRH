@@ -532,10 +532,13 @@ export function IntroStoryStudio() {
 
                 {/* STATION 02: CONFIGURATION GATE */}
                 <div
-                  className={`rounded-2xl p-4 border transition-all flex flex-col justify-between ${
-                    stage === 2
-                      ? 'border-[#1A73E8]/40 bg-[#FAFBFD] shadow-md'
-                      : 'border-[#EEF2F6] bg-white'
+                  aria-disabled={!file}
+                  className={`rounded-2xl p-4 border transition-all duration-300 flex flex-col justify-between ${
+                    !file
+                      ? 'border-[#EEF2F6] bg-[#F8FAFC] opacity-45 grayscale pointer-events-none select-none'
+                      : stage === 2
+                        ? 'border-[#1A73E8]/40 bg-[#FAFBFD] shadow-md'
+                        : 'border-[#EEF2F6] bg-white'
                   }`}
                 >
                   <IsometricStationSVG station={2} active={stage === 2} completed={stage > 2} />
@@ -637,10 +640,13 @@ export function IntroStoryStudio() {
 
                 {/* STATION 03: ENGINE EXECUTION */}
                 <div
-                  className={`rounded-2xl p-4 border transition-all flex flex-col justify-between ${
-                    stage === 3
-                      ? 'border-[#1A73E8]/40 bg-[#FAFBFD] shadow-md'
-                      : 'border-[#EEF2F6] bg-white'
+                  aria-disabled={!file}
+                  className={`rounded-2xl p-4 border transition-all duration-300 flex flex-col justify-between ${
+                    !file
+                      ? 'border-[#EEF2F6] bg-[#F8FAFC] opacity-45 grayscale pointer-events-none select-none'
+                      : stage === 3
+                        ? 'border-[#1A73E8]/40 bg-[#FAFBFD] shadow-md'
+                        : 'border-[#EEF2F6] bg-white'
                   }`}
                 >
                   <IsometricStationSVG station={3} active={stage === 3} completed={stage > 3} />
@@ -670,10 +676,10 @@ export function IntroStoryStudio() {
                     <button
                       type="button"
                       onClick={runPipeline}
-                      disabled={stage === 3}
-                      className="mt-3 w-full py-2 rounded-xl text-[12px] font-semibold text-white transition-all flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-60"
+                      disabled={!file || stage === 3}
+                      className="mt-3 w-full py-2 rounded-xl text-[12px] font-semibold text-white transition-all flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
                       style={{
-                        backgroundColor: stage === 3 ? '#64748B' : '#1A73E8',
+                        backgroundColor: !file ? '#CBD5E1' : stage === 3 ? '#64748B' : '#1A73E8',
                       }}
                     >
                       <Play className="w-3.5 h-3.5" />
@@ -684,10 +690,13 @@ export function IntroStoryStudio() {
 
                 {/* STATION 04: DISPATCH & OUTPUT */}
                 <div
-                  className={`rounded-2xl p-4 border transition-all flex flex-col justify-between ${
-                    stage === 4
-                      ? 'border-[#00C853]/50 bg-[#ECFDF5]/40 shadow-md'
-                      : 'border-[#EEF2F6] bg-white'
+                  aria-disabled={!file}
+                  className={`rounded-2xl p-4 border transition-all duration-300 flex flex-col justify-between ${
+                    !file
+                      ? 'border-[#EEF2F6] bg-[#F8FAFC] opacity-45 grayscale pointer-events-none select-none'
+                      : stage === 4
+                        ? 'border-[#00C853]/50 bg-[#ECFDF5]/40 shadow-md'
+                        : 'border-[#EEF2F6] bg-white'
                   }`}
                 >
                   <IsometricStationSVG station={4} active={stage === 4} completed={stage === 4} />
