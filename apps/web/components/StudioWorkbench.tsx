@@ -573,7 +573,7 @@ export function StudioWorkbench() {
                 </button>
               </div>
 
-              <div className="flex flex-col gap-2.5 max-h-[300px] overflow-y-auto pr-0.5">
+              <div className="flex flex-col gap-2.5 max-h-[415px] overflow-y-auto pr-0.5">
                 {uploadedFiles.map((file) => (
                   <div
                     key={file.id}
