@@ -45,6 +45,52 @@ interface UploadItem {
   secondsLeft: number;
   completed: boolean;
   rawFile: File;
+  thumbnailUrl?: string;
+  isObjectUrl?: boolean;
+}
+
+async function generateFileThumbnail(
+  file: File
+): Promise<{ url: string; isObjectUrl: boolean } | null> {
+  try {
+    if (
+      file.type.startsWith('image/') ||
+      /\.(png|jpe?g|webp|gif|svg|bmp|avif)$/i.test(file.name)
+    ) {
+      return { url: URL.createObjectURL(file), isObjectUrl: true };
+    }
+
+    if (file.type === 'application/pdf' || /\.pdf$/i.test(file.name)) {
+      const pdfjsLib = await import('pdfjs-dist');
+      pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.mjs';
+
+      const buffer = await file.arrayBuffer();
+      const loadingTask = pdfjsLib.getDocument({ data: new Uint8Array(buffer) });
+      const pdf = await loadingTask.promise;
+      const page = await pdf.getPage(1);
+      const baseViewport = page.getViewport({ scale: 1 });
+      const scale = Math.min(2, 160 / Math.max(baseViewport.width, baseViewport.height));
+      const viewport = page.getViewport({ scale });
+
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(viewport.width));
+      canvas.height = Math.max(1, Math.round(viewport.height));
+      const ctx = canvas.getContext('2d');
+      if (!ctx) {
+        await loadingTask.destroy();
+        return null;
+      }
+
+      await page.render({ canvasContext: ctx, viewport, canvas }).promise;
+      const dataUrl = canvas.toDataURL('image/png');
+      page.cleanup();
+      await loadingTask.destroy();
+      return { url: dataUrl, isObjectUrl: false };
+    }
+  } catch {
+    return null;
+  }
+  return null;
 }
 
 interface ToolDef {
@@ -229,10 +275,27 @@ export function StudioWorkbench() {
     setUploadedFiles((prev) => [...prev, ...newItems]);
     setIsUploading(true);
     setProcessJob(null);
+
+    newItems.forEach((item) => {
+      void generateFileThumbnail(item.rawFile).then((thumb) => {
+        if (!thumb) return;
+        setUploadedFiles((prev) =>
+          prev.map((f) =>
+            f.id === item.id
+              ? { ...f, thumbnailUrl: thumb.url, isObjectUrl: thumb.isObjectUrl }
+              : f
+          )
+        );
+      });
+    });
   };
 
   const removeFile = (id: string) => {
     setUploadedFiles((prev) => {
+      const target = prev.find((f) => f.id === id);
+      if (target?.isObjectUrl && target.thumbnailUrl) {
+        URL.revokeObjectURL(target.thumbnailUrl);
+      }
       const next = prev.filter((f) => f.id !== id);
       if (next.length === 0) {
         setIsUploading(false);
@@ -243,6 +306,11 @@ export function StudioWorkbench() {
   };
 
   const handleClearAll = () => {
+    uploadedFiles.forEach((f) => {
+      if (f.isObjectUrl && f.thumbnailUrl) {
+        URL.revokeObjectURL(f.thumbnailUrl);
+      }
+    });
     setIsUploading(false);
     setUploadedFiles([]);
     setProcessJob(null);
@@ -518,13 +586,23 @@ export function StudioWorkbench() {
                     <div className="flex items-center justify-between gap-3">
                       <div className="flex items-center gap-3 min-w-0">
                         <div
-                          className="w-10 h-10 rounded-[12px] flex items-center justify-center shrink-0"
+                          className="w-12 h-12 rounded-[12px] flex items-center justify-center shrink-0 overflow-hidden"
                           style={{
-                            background: 'linear-gradient(145deg, #F5F8FF 0%, #E7F0FF 100%)',
+                            background: file.thumbnailUrl
+                              ? '#FFFFFF'
+                              : 'linear-gradient(145deg, #F5F8FF 0%, #E7F0FF 100%)',
                             border: '1px solid #E1EBFF',
                           }}
                         >
-                          {renderFormatIcon(file.format)}
+                          {file.thumbnailUrl ? (
+                            <img
+                              src={file.thumbnailUrl}
+                              alt={`${file.name} preview`}
+                              className="w-full h-full object-cover"
+                            />
+                          ) : (
+                            renderFormatIcon(file.format)
+                          )}
                         </div>
                         <div className="min-w-0">
                           <div className="text-[14px] font-semibold truncate" style={{ color: '#111827' }}>

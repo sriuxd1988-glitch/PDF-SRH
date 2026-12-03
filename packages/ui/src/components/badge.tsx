@@ -4,6 +4,7 @@ import { cn } from './button';
 export interface BadgeProps extends React.HTMLAttributes<HTMLSpanElement> {
   variant?: 'live' | 'pro' | 'outline' | 'neutral';
   dot?: boolean;
+  children?: React.ReactNode;
 }
 
 export function Badge({ className, variant = 'neutral', dot = false, children, ...props }: BadgeProps) {
