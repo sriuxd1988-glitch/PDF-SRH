@@ -279,7 +279,7 @@ export default function TestingPage() {
 
       {/* Responsive Multi-Card Container: Vertical stack (Drop + Uploaded Files) on left, Process & Result card beside on right */}
       <div
-        className={`w-full flex flex-col lg:flex-row items-center lg:items-start justify-center gap-6 transition-all duration-300 ${
+        className={`w-full flex flex-col lg:flex-row items-center lg:items-stretch justify-center gap-6 transition-all duration-300 ${
           hasProcessCard ? 'max-w-[900px]' : 'max-w-[430px]'
         }`}
       >
