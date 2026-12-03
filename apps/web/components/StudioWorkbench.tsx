@@ -331,12 +331,11 @@ export function StudioWorkbench() {
         }}
       />
 
-      {/* 3-COLUMN WORKBENCH LAYOUT (All 3 Columns Visible by Default) */}
+      {/* 2-COLUMN WORKBENCH LAYOUT (Clubbed Left Tools + Middle Workspace Card, plus Right Inspector Card) */}
       <div className="w-full max-w-[1400px] grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
-        {/* ================= COLUMN 1 (LEFT): ALL TOOLS LIST & SELECTOR ================= */}
-        <aside
-          aria-label="All PDF Tools Selector"
-          className="lg:col-span-3 rounded-[34px] p-5 flex flex-col justify-between"
+        {/* ================= COMBINED CARD (LEFT + MIDDLE): ALL TOOLS + UPLOAD & PROCESSING ================= */}
+        <div
+          className="lg:col-span-8 rounded-[34px] p-5 sm:p-6 flex flex-col lg:flex-row gap-5 items-stretch"
           style={{
             backgroundColor: '#F7F8FA',
             border: '1px solid rgba(255, 255, 255, 0.9)',
@@ -344,6 +343,11 @@ export function StudioWorkbench() {
               '0 24px 55px -15px rgba(15, 23, 42, 0.12), 0 4px 16px -4px rgba(15, 23, 42, 0.04)',
           }}
         >
+          {/* ALL TOOLS LIST & SELECTOR */}
+          <aside
+            aria-label="All PDF Tools Selector"
+            className="w-full lg:w-[270px] xl:w-[290px] shrink-0 flex flex-col justify-between lg:border-r lg:border-[#E6E9EF] lg:pr-5"
+          >
           <div className="flex flex-col h-full">
             {/* Header + Count */}
             <div className="flex items-center justify-between mb-3.5 px-1">
@@ -437,17 +441,11 @@ export function StudioWorkbench() {
           </div>
         </aside>
 
-        {/* ================= COLUMN 2 (MIDDLE): UPLOAD, PROCESSING & FINISH RESULTS ================= */}
-        <section
-          aria-label="Upload and Processing Workspace"
-          className="lg:col-span-5 rounded-[34px] p-5 sm:p-6 flex flex-col justify-between gap-4"
-          style={{
-            backgroundColor: '#F7F8FA',
-            border: '1px solid rgba(255, 255, 255, 0.9)',
-            boxShadow:
-              '0 24px 55px -15px rgba(15, 23, 42, 0.12), 0 4px 16px -4px rgba(15, 23, 42, 0.04)',
-          }}
-        >
+          {/* UPLOAD, PROCESSING & FINISH RESULTS */}
+          <section
+            aria-label="Upload and Processing Workspace"
+            className="flex-1 min-w-0 flex flex-col justify-between gap-4"
+          >
           {/* 1. Dashed Drop Zone */}
           <div
             onDragOver={(e) => {
@@ -690,7 +688,8 @@ export function StudioWorkbench() {
               )}
             </button>
           </div>
-        </section>
+          </section>
+        </div>
 
         {/* ================= COLUMN 3 (RIGHT): SELECTED TOOL INSPECTION & SETTINGS ================= */}
         <aside
